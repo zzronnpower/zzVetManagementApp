@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ app_name }}</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  {% if user %}
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-name">{{ app_name }}</div>
+      <div class="brand-sub">Múi giờ hệ thống: {{ tz }}</div>
+      <nav class="side-nav">
+        <a href="/dashboard">Tổng quan</a>
+        <a href="/branches">Chi nhánh</a>
+        <a href="/customers">Khách hàng</a>
+        <a href="/pets">Chó mèo</a>
+        <a href="/encounters">Hồ sơ khám</a>
+        <a href="{{ '/v2#v2-inventory' if v2_preferred_nav else '/inventory' }}">Kho thuốc</a>
+        <a href="{{ '/v2#v2-grooming' if v2_preferred_nav else '/grooming' }}">SPA/Grooming</a>
+        <a href="{{ '/v2#v2-billing' if v2_preferred_nav else '/billing' }}">Hóa đơn</a>
+        <a href="/report">Report</a>
+        <a href="/chatlog-full">Chatlog đầy đủ</a>
+        <a href="/v2">Web Admin V2</a>
+      </nav>
+    </aside>
+    <div class="main-shell">
+      <div class="topbar-inline">
+        <div class="muted">Xin chào {{ user.full_name }} ({{ role_labels.get(user.role, user.role) }})</div>
+        <form method="post" action="/logout" style="width:auto;">
+          <button type="submit" class="btn-logout">Đăng xuất</button>
+        </form>
+      </div>
+      <main class="container main-content">
+  {% else %}
+  <main class="container">
+  {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  {% if user %}
+    </div>
+  </div>
+  {% endif %}
+  <script src="/static/theme.js"></script>
+</body>
+</html>

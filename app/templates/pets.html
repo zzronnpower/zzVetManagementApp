@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel">
+  <h2 class="section-title">Hồ sơ chó mèo</h2>
+  <p class="section-sub">Tìm theo tên thú cưng, chủ nuôi, số điện thoại và thao tác thêm/sửa/xóa.</p>
+</section>
+
+<section class="panel panel-soft">
+  <h3>Bộ lọc tìm kiếm</h3>
+  <form method="get" action="/pets" class="grid grid-4">
+    <div><label>Tên thú cưng</label><input name="q_name" value="{{ filters.q_name }}"></div>
+    <div><label>Loài</label><select name="q_species"><option value="">Tất cả</option><option value="cho" {% if filters.q_species == 'cho' %}selected{% endif %}>Chó</option><option value="meo" {% if filters.q_species == 'meo' %}selected{% endif %}>Mèo</option></select></div>
+    <div><label>Giống</label><input name="q_breed" value="{{ filters.q_breed }}"></div>
+    <div><label>Tên chủ nuôi</label><input name="q_owner_name" value="{{ filters.q_owner_name }}"></div>
+    <div><label>SĐT chủ nuôi</label><input name="q_owner_phone" value="{{ filters.q_owner_phone }}"></div>
+    <div><label>Chi nhánh</label><select name="q_branch_id"><option value="">Tất cả</option>{% for b in branches %}<option value="{{ b.id }}" {% if filters.q_branch_id == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+    <button class="btn" type="submit">Tìm kiếm</button>
+  </form>
+</section>
+
+<div class="grid grid-2">
+  <section class="panel">
+    <h3>{% if edit_pet %}Sửa thú cưng #{{ edit_pet.id }}{% else %}Thêm thú cưng{% endif %}</h3>
+    <form method="post" action="{% if edit_pet %}/pets/{{ edit_pet.id }}/update{% else %}/pets{% endif %}" class="grid">
+      <div><label>Chi nhánh</label><select name="branch_id">{% for b in branches %}<option value="{{ b.id }}" {% if edit_pet and edit_pet.branch_id == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+      <div><label>Chủ nuôi</label><select name="customer_id">{% for c in customers %}<option value="{{ c.id }}" {% if edit_pet and edit_pet.customer_id == c.id %}selected{% endif %}>{{ c.full_name }} - {{ c.phone }}</option>{% endfor %}</select></div>
+      <div><label>Tên thú cưng</label><input name="name" value="{{ edit_pet.name if edit_pet else '' }}" required></div>
+      <div><label>Loài</label><select name="species"><option value="cho" {% if edit_pet and edit_pet.species == 'cho' %}selected{% endif %}>Chó</option><option value="meo" {% if edit_pet and edit_pet.species == 'meo' %}selected{% endif %}>Mèo</option></select></div>
+      <div><label>Giống</label><input name="breed" value="{{ edit_pet.breed if edit_pet else '' }}"></div>
+      <div><label>Giới tính</label><input name="sex" value="{{ edit_pet.sex if edit_pet else '' }}"></div>
+      <div><label>Tuổi (tháng)</label><input type="number" name="age_months" value="{{ edit_pet.age_months if edit_pet else 0 }}"></div>
+      <div><label>Cân nặng (kg)</label><input type="number" step="0.01" name="weight_kg" value="{{ edit_pet.weight_kg if edit_pet else 0 }}"></div>
+      <div><label>Màu lông</label><input name="color" value="{{ edit_pet.color if edit_pet else '' }}"></div>
+      <div><label>Cảnh báo y tế</label><textarea name="medical_alerts">{{ edit_pet.medical_alerts if edit_pet else '' }}</textarea></div>
+      <button class="btn" type="submit">{% if edit_pet %}Lưu chỉnh sửa{% else %}Lưu hồ sơ thú cưng{% endif %}</button>
+      {% if edit_pet %}<a class="btn-secondary pager-btn" href="/pets">Hủy</a>{% endif %}
+    </form>
+  </section>
+
+  <section id="pets-list" class="panel panel-soft">
+    <h3>Danh sách thú cưng</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Tên</th><th>Loài</th><th>Giống</th><th>Chủ nuôi</th><th>Chi nhánh</th><th>Thao tác</th></tr></thead>
+        <tbody>
+          {% for p in pets %}
+          <tr>
+            <td>{{ p.id }}</td>
+            <td>{{ p.name }}</td>
+            <td>{{ species_labels.get(p.species, p.species) }}</td>
+            <td>{{ p.breed }}</td>
+            <td>{{ p.customer.full_name if p.customer else '-' }}</td>
+            <td>{{ p.branch.name if p.branch else p.branch_id }}</td>
+            <td>
+              <a class="btn-secondary pager-btn" href="/pets?edit_id={{ p.id }}&page={{ pagination.page }}&q_name={{ filters.q_name }}&q_species={{ filters.q_species }}&q_breed={{ filters.q_breed }}&q_owner_name={{ filters.q_owner_name }}&q_owner_phone={{ filters.q_owner_phone }}&q_branch_id={{ filters.q_branch_id or '' }}#pets-list">Sửa</a>
+              <form method="post" action="/pets/{{ p.id }}/delete" style="display:inline; width:auto;"><button class="btn-secondary pager-btn" type="submit">Xóa</button></form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <div class="muted">Hiển thị {{ pagination.per_page }} dòng mỗi trang (tổng {{ pagination.total }} dòng).</div>
+      <div class="pager-actions">
+        {% if pagination.page > 1 %}<a class="btn-secondary pager-btn" href="/pets?page={{ pagination.page - 1 }}&q_name={{ filters.q_name }}&q_species={{ filters.q_species }}&q_breed={{ filters.q_breed }}&q_owner_name={{ filters.q_owner_name }}&q_owner_phone={{ filters.q_owner_phone }}&q_branch_id={{ filters.q_branch_id or '' }}#pets-list">Back</a>{% endif %}
+        <span class="muted">Trang {{ pagination.page }} / {{ pagination.total_pages }}</span>
+        {% if pagination.page < pagination.total_pages %}<a class="btn-secondary pager-btn" href="/pets?page={{ pagination.page + 1 }}&q_name={{ filters.q_name }}&q_species={{ filters.q_species }}&q_breed={{ filters.q_breed }}&q_owner_name={{ filters.q_owner_name }}&q_owner_phone={{ filters.q_owner_phone }}&q_branch_id={{ filters.q_branch_id or '' }}#pets-list">Next</a>{% endif %}
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

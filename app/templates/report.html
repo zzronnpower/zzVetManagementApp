@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel">
+  <h2 class="section-title">Report</h2>
+  <p class="section-sub">Báo cáo đầy đủ theo từng đợt triển khai lớn, không tóm tắt ngắn.</p>
+</section>
+
+<section class="panel panel-soft">
+  <pre class="log-pre">{{ content }}</pre>
+</section>
+{% endblock %}

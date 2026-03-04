@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel">
+  <h2 class="section-title">SPA/Grooming</h2>
+  <p class="section-sub">Tìm kiếm theo từng trường, chỉnh sửa dịch vụ và phân trang 20 dòng.</p>
+</section>
+
+<section class="panel panel-soft">
+  <h3>Bộ lọc tìm kiếm</h3>
+  <form method="get" action="/grooming" class="grid grid-4">
+    <div><label>Tên dịch vụ</label><input name="q_service_name" value="{{ filters.q_service_name }}"></div>
+    <div><label>Mã dịch vụ</label><input name="q_service_code" value="{{ filters.q_service_code }}"></div>
+    <div><label>Trạng thái phiếu</label><select name="q_order_status"><option value="">Tất cả</option><option value="NEW" {% if filters.q_order_status == 'NEW' %}selected{% endif %}>Mới tạo</option><option value="IN_PROGRESS" {% if filters.q_order_status == 'IN_PROGRESS' %}selected{% endif %}>Đang thực hiện</option><option value="DONE" {% if filters.q_order_status == 'DONE' %}selected{% endif %}>Hoàn tất</option><option value="CANCELLED" {% if filters.q_order_status == 'CANCELLED' %}selected{% endif %}>Đã hủy</option></select></div>
+    <div><label>Tên thú cưng</label><input name="q_pet_name" value="{{ filters.q_pet_name }}"></div>
+    <div><label>Tên khách</label><input name="q_customer_name" value="{{ filters.q_customer_name }}"></div>
+    <button class="btn" type="submit">Tìm kiếm</button>
+  </form>
+</section>
+
+<div class="grid grid-2">
+  <section class="panel">
+    <h3>{% if edit_service %}Sửa dịch vụ #{{ edit_service.id }}{% else %}Tạo dịch vụ Grooming{% endif %}</h3>
+    <form method="post" action="{% if edit_service %}/grooming/services/{{ edit_service.id }}/update{% else %}/grooming/services{% endif %}" class="grid">
+      <div><label>Chi nhánh</label><select name="branch_id">{% for b in branches %}<option value="{{ b.id }}" {% if edit_service and edit_service.branch_id == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+      <div><label>Mã dịch vụ</label><input name="code" value="{{ edit_service.code if edit_service else '' }}" required></div>
+      <div><label>Tên dịch vụ</label><input name="name" value="{{ edit_service.name if edit_service else '' }}" required></div>
+      <div><label>Nhóm</label><input name="category" value="{{ edit_service.category if edit_service else 'GROOMING' }}"></div>
+      <div><label>Thời lượng (phút)</label><input type="number" name="duration_minutes" value="{{ edit_service.duration_minutes if edit_service else 30 }}" min="5"></div>
+      <div><label>Đơn giá</label><input type="number" step="0.01" name="price" value="{{ edit_service.price if edit_service else 0 }}" min="0"></div>
+      {% if edit_service %}<div><label>Trạng thái</label><select name="is_active"><option value="1" {% if edit_service.is_active %}selected{% endif %}>Hoạt động</option><option value="0" {% if not edit_service.is_active %}selected{% endif %}>Tạm dừng</option></select></div>{% endif %}
+      <button class="btn" type="submit">{% if edit_service %}Lưu chỉnh sửa{% else %}Lưu dịch vụ{% endif %}</button>
+      {% if edit_service %}<a class="btn-secondary pager-btn" href="/grooming">Hủy</a>{% endif %}
+    </form>
+  </section>
+
+  <section class="panel">
+    <h3>Tạo phiếu Grooming</h3>
+    <form method="post" action="/grooming/orders" class="grid">
+      <div><label>Chi nhánh</label><select name="branch_id">{% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></div>
+      <div><label>Khách hàng</label><select name="customer_id">{% for c in customers %}<option value="{{ c.id }}">{{ c.full_name }} - {{ c.phone }}</option>{% endfor %}</select></div>
+      <div><label>Thú cưng</label><select name="pet_id">{% for p in pets %}<option value="{{ p.id }}">{{ p.name }} ({{ species_labels.get(p.species, p.species) }})</option>{% endfor %}</select></div>
+      <div><label>Bác sĩ phụ trách</label><select name="assigned_doctor_id"><option value="">Không gán</option>{% for d in doctors %}<option value="{{ d.id }}">{{ d.full_name }}</option>{% endfor %}</select></div>
+      <div><label>Lịch hẹn</label><input type="datetime-local" name="scheduled_at"></div>
+      <div><label>Ghi chú</label><input name="note"></div>
+      <button class="btn" type="submit">Tạo phiếu</button>
+    </form>
+  </section>
+</div>
+
+<div class="grid grid-2">
+  <section id="grooming-services" class="panel panel-soft">
+    <h3>Danh mục dịch vụ</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Tên dịch vụ</th><th>Nhóm</th><th>Thời lượng</th><th>Đơn giá</th><th>Thao tác</th></tr></thead>
+        <tbody>
+          {% for s in services %}
+          <tr>
+            <td>{{ s.id }}</td><td>{{ s.name }}</td><td>{{ s.category }}</td><td>{{ s.duration_minutes }} phút</td><td>{{ s.price }}</td>
+            <td>
+              <a class="btn-secondary pager-btn" href="/grooming?edit_service_id={{ s.id }}&service_page={{ pagination.service_page }}&order_page={{ pagination.order_page }}#grooming-services">Sửa</a>
+              <form method="post" action="/grooming/services/{{ s.id }}/delete" style="display:inline; width:auto;"><button class="btn-secondary pager-btn" type="submit">Xóa</button></form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <div class="muted">Hiển thị {{ pagination.per_page }} dòng mỗi trang (tổng {{ pagination.service_total }} dòng).</div>
+      <div class="pager-actions">
+        {% if pagination.service_page > 1 %}<a class="btn-secondary pager-btn" href="/grooming?service_page={{ pagination.service_page - 1 }}&order_page={{ pagination.order_page }}&q_service_name={{ filters.q_service_name }}&q_service_code={{ filters.q_service_code }}&q_order_status={{ filters.q_order_status }}&q_pet_name={{ filters.q_pet_name }}&q_customer_name={{ filters.q_customer_name }}#grooming-services">Back</a>{% endif %}
+        <span class="muted">Trang {{ pagination.service_page }} / {{ pagination.service_total_pages }}</span>
+        {% if pagination.service_page < pagination.service_total_pages %}<a class="btn-secondary pager-btn" href="/grooming?service_page={{ pagination.service_page + 1 }}&order_page={{ pagination.order_page }}&q_service_name={{ filters.q_service_name }}&q_service_code={{ filters.q_service_code }}&q_order_status={{ filters.q_order_status }}&q_pet_name={{ filters.q_pet_name }}&q_customer_name={{ filters.q_customer_name }}#grooming-services">Next</a>{% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section id="grooming-orders" class="panel panel-soft">
+    <h3>Phiếu Grooming</h3>
+    <div class="stack">
+      {% for o in orders %}
+      <div class="card-muted">
+        <div class="head-row">
+          <strong>#{{ o.id }} - {{ o.pet.name if o.pet else '-' }}</strong>
+          <span class="tag {% if o.status == 'DONE' %}tag-ok{% elif o.status == 'CANCELLED' %}tag-danger{% else %}tag-warn{% endif %}">{{ grooming_status_labels.get(o.status, o.status) }}</span>
+        </div>
+        <div class="muted" style="font-size:13px; margin:6px 0;">Khách: {{ o.customer.full_name if o.customer else '-' }} | Hẹn: {{ o.scheduled_at or 'Chưa hẹn giờ' }}</div>
+        <form method="post" action="/grooming/orders/{{ o.id }}/items" class="grid" style="gap:6px; margin-top:6px;">
+          <select name="service_id" required>{% for s in services %}{% if s.branch_id == o.branch_id %}<option value="{{ s.id }}">{{ s.name }} ({{ s.price }})</option>{% endif %}{% endfor %}</select>
+          <input type="number" step="0.01" name="quantity" value="1" min="0.1">
+          <input type="number" step="0.01" name="unit_price" value="0" min="0" placeholder="0 = dùng giá dịch vụ">
+          <input name="note" placeholder="Ghi chú dịch vụ">
+          <button class="btn-secondary" type="submit">Thêm dịch vụ</button>
+        </form>
+        <div class="stack" style="margin-top:8px;">{% for it in o.items %}<div style="font-size:13px;">{{ it.service.name if it.service else '-' }} — SL {{ it.quantity }} — {{ it.line_total }}</div>{% endfor %}</div>
+        <form method="post" action="/grooming/orders/{{ o.id }}/status" class="inline-form" style="margin-top:8px;">
+          <select name="status" class="fit"><option value="NEW">Mới tạo</option><option value="IN_PROGRESS">Đang thực hiện</option><option value="DONE">Hoàn tất</option><option value="CANCELLED">Đã hủy</option></select>
+          <button class="btn-secondary fit" type="submit">Cập nhật trạng thái</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="pager">
+      <div class="muted">Hiển thị {{ pagination.per_page }} dòng mỗi trang (tổng {{ pagination.order_total }} dòng).</div>
+      <div class="pager-actions">
+        {% if pagination.order_page > 1 %}<a class="btn-secondary pager-btn" href="/grooming?service_page={{ pagination.service_page }}&order_page={{ pagination.order_page - 1 }}&q_service_name={{ filters.q_service_name }}&q_service_code={{ filters.q_service_code }}&q_order_status={{ filters.q_order_status }}&q_pet_name={{ filters.q_pet_name }}&q_customer_name={{ filters.q_customer_name }}#grooming-orders">Back</a>{% endif %}
+        <span class="muted">Trang {{ pagination.order_page }} / {{ pagination.order_total_pages }}</span>
+        {% if pagination.order_page < pagination.order_total_pages %}<a class="btn-secondary pager-btn" href="/grooming?service_page={{ pagination.service_page }}&order_page={{ pagination.order_page + 1 }}&q_service_name={{ filters.q_service_name }}&q_service_code={{ filters.q_service_code }}&q_order_status={{ filters.q_order_status }}&q_pet_name={{ filters.q_pet_name }}&q_customer_name={{ filters.q_customer_name }}#grooming-orders">Next</a>{% endif %}
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

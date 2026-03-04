@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel">
+  <h2 class="section-title">Chatlog đầy đủ</h2>
+  <p class="section-sub">Lưu toàn bộ nội dung trao đổi giữa người dùng và trợ lý, không rút gọn.</p>
+</section>
+
+<section class="panel panel-soft">
+  <pre class="log-pre">{{ content }}</pre>
+</section>
+{% endblock %}

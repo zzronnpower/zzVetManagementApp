@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel">
+  <h2 class="section-title">Kho thuốc và vật tư</h2>
+  <p class="section-sub">Tìm kiếm theo tên thuốc, SKU, mã lô, loại giao dịch. Mỗi danh sách hiển thị 20 dòng/trang.</p>
+</section>
+
+<section id="inventory-items" class="panel panel-soft">
+  <h3>Bộ lọc tìm kiếm</h3>
+  <form method="get" action="/inventory" class="grid grid-4">
+    <div><label>Tên thuốc/mặt hàng</label><input name="q_item_name" value="{{ filters.q_item_name }}"></div>
+    <div><label>SKU</label><input name="q_item_sku" value="{{ filters.q_item_sku }}"></div>
+    <div><label>Mã lô</label><input name="q_batch_code" value="{{ filters.q_batch_code }}"></div>
+    <div><label>Loại giao dịch</label><input name="q_txn_type" value="{{ filters.q_txn_type }}"></div>
+    <div><label>Ghi chú giao dịch</label><input name="q_txn_note" value="{{ filters.q_txn_note }}"></div>
+    <button class="btn" type="submit">Tìm kiếm</button>
+  </form>
+</section>
+
+<div class="grid grid-2">
+  <section class="panel">
+    <h3>{% if edit_item %}Sửa mặt hàng #{{ edit_item.id }}{% else %}Thêm mặt hàng{% endif %}</h3>
+    <form method="post" action="{% if edit_item %}/inventory/items/{{ edit_item.id }}/update{% else %}/inventory/items{% endif %}" class="grid">
+      <div><label>Chi nhánh</label><select name="branch_id">{% for b in branches %}<option value="{{ b.id }}" {% if edit_item and edit_item.branch_id == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+      <div><label>Tên mặt hàng</label><input name="name" value="{{ edit_item.name if edit_item else '' }}" required></div>
+      <div><label>SKU</label><input name="sku" value="{{ edit_item.sku if edit_item else '' }}"></div>
+      <div><label>Đơn vị</label><input name="unit" value="{{ edit_item.unit if edit_item else 'lọ' }}"></div>
+      <div><label>Ngưỡng cảnh báo tồn</label><input type="number" step="0.01" name="reorder_level" value="{{ edit_item.reorder_level if edit_item else 0 }}"></div>
+      {% if edit_item %}
+      <div><label>Trạng thái</label><select name="is_active"><option value="1" {% if edit_item.is_active %}selected{% endif %}>Hoạt động</option><option value="0" {% if not edit_item.is_active %}selected{% endif %}>Tạm dừng</option></select></div>
+      {% endif %}
+      <button class="btn" type="submit">{% if edit_item %}Lưu chỉnh sửa{% else %}Tạo mặt hàng{% endif %}</button>
+      {% if edit_item %}<a class="btn-secondary pager-btn" href="/inventory">Hủy</a>{% endif %}
+    </form>
+  </section>
+
+  <section class="panel">
+    <h3>Nhập lô hàng</h3>
+    <form method="post" action="/inventory/batches" class="grid">
+      <div><label>Mặt hàng</label><select name="item_id">{% for item in items %}<option value="{{ item.id }}">{{ item.name }} ({{ item.sku }})</option>{% endfor %}</select></div>
+      <div><label>Mã lô</label><input name="batch_code" required></div>
+      <div><label>Hạn sử dụng</label><input type="date" name="expiry_date"></div>
+      <div><label>Số lượng nhập</label><input type="number" step="0.01" name="quantity_on_hand" required></div>
+      <div><label>Giá nhập</label><input type="number" step="0.01" name="cost_price" value="0"></div>
+      <div><label>Ghi chú</label><input name="note"></div>
+      <button class="btn" type="submit">Nhập kho</button>
+    </form>
+  </section>
+</div>
+
+<section class="panel panel-soft">
+  <h3>Danh sách mặt hàng</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>Tên</th><th>SKU</th><th>Đơn vị</th><th>Ngưỡng tồn</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+      <tbody>
+        {% for it in items %}
+        <tr>
+          <td>{{ it.id }}</td><td>{{ it.name }}</td><td>{{ it.sku }}</td><td>{{ it.unit }}</td><td>{{ it.reorder_level }}</td>
+          <td>{% if it.is_active %}<span class="tag tag-ok">Hoạt động</span>{% else %}<span class="tag tag-warn">Tạm dừng</span>{% endif %}</td>
+          <td>
+            <a class="btn-secondary pager-btn" href="/inventory?edit_item_id={{ it.id }}&item_page={{ pagination.item_page }}&batch_page={{ pagination.batch_page }}&txn_page={{ pagination.txn_page }}">Sửa</a>
+            <form method="post" action="/inventory/items/{{ it.id }}/delete" style="display:inline; width:auto;"><button class="btn-secondary pager-btn" type="submit">Xóa</button></form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="pager">
+    <div class="muted">Hiển thị {{ pagination.per_page }} dòng mỗi trang (tổng {{ pagination.item_total }} dòng).</div>
+    <div class="pager-actions">
+      {% if pagination.item_page > 1 %}<a class="btn-secondary pager-btn" href="/inventory?item_page={{ pagination.item_page - 1 }}&batch_page={{ pagination.batch_page }}&txn_page={{ pagination.txn_page }}&q_item_name={{ filters.q_item_name }}&q_item_sku={{ filters.q_item_sku }}&q_batch_code={{ filters.q_batch_code }}&q_txn_type={{ filters.q_txn_type }}&q_txn_note={{ filters.q_txn_note }}#inventory-items">Back</a>{% endif %}
+      <span class="muted">Trang {{ pagination.item_page }} / {{ pagination.item_total_pages }}</span>
+      {% if pagination.item_page < pagination.item_total_pages %}<a class="btn-secondary pager-btn" href="/inventory?item_page={{ pagination.item_page + 1 }}&batch_page={{ pagination.batch_page }}&txn_page={{ pagination.txn_page }}&q_item_name={{ filters.q_item_name }}&q_item_sku={{ filters.q_item_sku }}&q_batch_code={{ filters.q_batch_code }}&q_txn_type={{ filters.q_txn_type }}&q_txn_note={{ filters.q_txn_note }}#inventory-items">Next</a>{% endif %}
+    </div>
+  </div>
+</section>
+
+<div class="grid grid-2">
+  <section id="inventory-batches" class="panel panel-soft">
+    <h3>Tồn kho theo lô</h3>
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Mặt hàng</th><th>Mã lô</th><th>HSD</th><th>Tồn</th><th>Xuất kho</th></tr>
+      </thead>
+      <tbody>
+      {% for b in batches %}
+        <tr>
+          <td>{{ b.id }}</td>
+          <td>{{ b.item.name if b.item else '-' }}</td>
+          <td>{{ b.batch_code }}</td>
+          <td>{{ b.expiry_date or '-' }}</td>
+          <td>{{ b.quantity_on_hand }}</td>
+          <td>
+            <form method="post" action="/inventory/txns/issue" class="inline-form">
+              <input type="hidden" name="batch_id" value="{{ b.id }}">
+              <input name="quantity" type="number" step="0.01" min="0.01" placeholder="SL" style="max-width:80px;">
+              <input name="note" placeholder="Ghi chú" style="max-width:140px;">
+              <button class="btn-secondary fit" type="submit">Xuất</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <div class="pager">
+      <div class="muted">Hiển thị {{ pagination.per_page }} dòng mỗi trang (tổng {{ pagination.batch_total }} dòng).</div>
+      <div class="pager-actions">
+        {% if pagination.batch_page > 1 %}<a class="btn-secondary pager-btn" href="/inventory?item_page={{ pagination.item_page }}&batch_page={{ pagination.batch_page - 1 }}&txn_page={{ pagination.txn_page }}&q_item_name={{ filters.q_item_name }}&q_item_sku={{ filters.q_item_sku }}&q_batch_code={{ filters.q_batch_code }}&q_txn_type={{ filters.q_txn_type }}&q_txn_note={{ filters.q_txn_note }}#inventory-batches">Back</a>{% endif %}
+        <span class="muted">Trang {{ pagination.batch_page }} / {{ pagination.batch_total_pages }}</span>
+        {% if pagination.batch_page < pagination.batch_total_pages %}<a class="btn-secondary pager-btn" href="/inventory?item_page={{ pagination.item_page }}&batch_page={{ pagination.batch_page + 1 }}&txn_page={{ pagination.txn_page }}&q_item_name={{ filters.q_item_name }}&q_item_sku={{ filters.q_item_sku }}&q_batch_code={{ filters.q_batch_code }}&q_txn_type={{ filters.q_txn_type }}&q_txn_note={{ filters.q_txn_note }}#inventory-batches">Next</a>{% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section id="inventory-txns" class="panel panel-soft">
+    <h3>Lịch sử giao dịch kho</h3>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>Loại</th><th>Mặt hàng</th><th>Số lượng</th><th>Ghi chú</th></tr></thead>
+      <tbody>
+      {% for t in txns %}
+        <tr>
+          <td>{{ t.id }}</td>
+          <td>
+            {% if t.txn_type == 'IN' %}<span class="tag tag-ok">Nhập kho</span>
+            {% elif t.txn_type == 'OUT' %}<span class="tag tag-warn">Xuất kho</span>
+            {% elif t.txn_type == 'OUT_RX' %}<span class="tag tag-danger">Xuất theo đơn</span>
+            {% elif t.txn_type == 'OUT_INJ' %}<span class="tag tag-danger">Xuất khi chích</span>
+            {% else %}<span class="tag">{{ t.txn_type }}</span>{% endif %}
+          </td>
+          <td>{{ t.item.name if t.item else '-' }}</td>
+          <td>{{ t.quantity }}</td>
+          <td>{{ t.note }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <div class="pager">
+      <div class="muted">Hiển thị {{ pagination.per_page }} dòng mỗi trang (tổng {{ pagination.txn_total }} dòng).</div>
+      <div class="pager-actions">
+        {% if pagination.txn_page > 1 %}<a class="btn-secondary pager-btn" href="/inventory?item_page={{ pagination.item_page }}&batch_page={{ pagination.batch_page }}&txn_page={{ pagination.txn_page - 1 }}&q_item_name={{ filters.q_item_name }}&q_item_sku={{ filters.q_item_sku }}&q_batch_code={{ filters.q_batch_code }}&q_txn_type={{ filters.q_txn_type }}&q_txn_note={{ filters.q_txn_note }}#inventory-txns">Back</a>{% endif %}
+        <span class="muted">Trang {{ pagination.txn_page }} / {{ pagination.txn_total_pages }}</span>
+        {% if pagination.txn_page < pagination.txn_total_pages %}<a class="btn-secondary pager-btn" href="/inventory?item_page={{ pagination.item_page }}&batch_page={{ pagination.batch_page }}&txn_page={{ pagination.txn_page + 1 }}&q_item_name={{ filters.q_item_name }}&q_item_sku={{ filters.q_item_sku }}&q_batch_code={{ filters.q_batch_code }}&q_txn_type={{ filters.q_txn_type }}&q_txn_note={{ filters.q_txn_note }}#inventory-txns">Next</a>{% endif %}
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

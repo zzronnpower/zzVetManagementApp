@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel">
+  <h2 class="section-title">Web Admin V2 (API-first)</h2>
+  <p class="section-sub">Màn hình thử nghiệm kiến trúc mới: không reload toàn trang, dữ liệu lấy qua API v1 bằng token JWT.</p>
+  <p class="muted">Vai trò phiên web: {{ user.role }} | Vai trò API: <strong id="v2-role-badge">Chưa đăng nhập API</strong></p>
+</section>
+
+<section class="panel">
+  <div class="grid grid-2">
+    <div>
+      <h3>Đăng nhập API</h3>
+      <div class="grid" style="gap:8px;">
+        <input id="v2-username" value="admin" placeholder="Tên đăng nhập">
+        <input id="v2-password" value="admin123" type="password" placeholder="Mật khẩu">
+        <button id="v2-login" class="btn" type="button">Đăng nhập API</button>
+      </div>
+    </div>
+    <div>
+      <h3>Bộ lọc khách hàng</h3>
+      <div class="grid" style="gap:8px;">
+        <input id="v2-q-name" placeholder="Tên khách hàng">
+        <input id="v2-q-phone" placeholder="Số điện thoại">
+        <div class="inline-form">
+          <button id="v2-search" class="btn-secondary fit" type="button">Tìm kiếm</button>
+          <span id="v2-status" class="muted">Chưa đăng nhập API</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="v2-customers" class="panel panel-soft">
+  <h3>Danh sách khách hàng từ API v1</h3>
+  <div class="inline-form" style="margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+    <input id="v2-customer-id" placeholder="ID (để sửa/xóa)" style="max-width:180px;">
+    <input id="v2-customer-branch" placeholder="Chi nhánh" style="max-width:150px;" value="1">
+    <input id="v2-customer-name" placeholder="Tên khách hàng" style="max-width:220px;">
+    <input id="v2-customer-phone" placeholder="Số điện thoại" style="max-width:180px;">
+    <input id="v2-customer-email" placeholder="Email" style="max-width:220px;">
+    <input id="v2-customer-address" placeholder="Địa chỉ" style="max-width:280px;">
+    <button id="v2-customer-create" class="btn-secondary fit" type="button">Thêm KH</button>
+    <button id="v2-customer-update" class="btn-secondary fit" type="button">Sửa KH</button>
+    <button id="v2-customer-delete" class="btn-secondary fit" type="button">Xóa KH</button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>ID</th><th>CN</th><th>Tên</th><th>SĐT</th><th>Email</th><th>Địa chỉ</th></tr>
+      </thead>
+      <tbody id="v2-customers-body"></tbody>
+    </table>
+  </div>
+  <div class="pager">
+    <div id="v2-meta" class="muted">Trang 1</div>
+    <div class="pager-actions">
+      <button id="v2-back" class="btn-secondary pager-btn" type="button">Back</button>
+      <button id="v2-next" class="btn-secondary pager-btn" type="button">Next</button>
+    </div>
+  </div>
+</section>
+
+<section id="v2-encounters" class="panel panel-soft">
+  <h3>Danh sách hồ sơ khám từ API v1</h3>
+  <div class="inline-form" style="margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+    <input id="v2-enc-id" placeholder="ID (để sửa/xóa)" style="max-width:170px;">
+    <input id="v2-enc-branch" placeholder="Chi nhánh" style="max-width:150px;" value="1">
+    <input id="v2-enc-pet-id" placeholder="Pet ID" style="max-width:170px;">
+    <input id="v2-enc-visit-type" placeholder="Loại khám" style="max-width:220px;" value="Khám bệnh">
+    <select id="v2-enc-update-status" style="max-width:190px;">
+      <option value="OPEN">Đang mở</option>
+      <option value="CLOSED">Đã đóng</option>
+    </select>
+    <button id="v2-enc-create" class="btn-secondary fit" type="button">Thêm hồ sơ</button>
+    <button id="v2-enc-update" class="btn-secondary fit" type="button">Sửa trạng thái</button>
+    <button id="v2-enc-delete" class="btn-secondary fit" type="button">Xóa hồ sơ</button>
+  </div>
+  <div class="inline-form" style="margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+    <input id="v2-q-enc-pet" placeholder="Tên thú cưng" style="max-width:220px;">
+    <select id="v2-q-enc-status" style="max-width:220px;">
+      <option value="">Tất cả trạng thái</option>
+      <option value="OPEN">Đang mở</option>
+      <option value="CLOSED">Đã đóng</option>
+    </select>
+    <button id="v2-enc-search" class="btn-secondary fit" type="button">Tìm hồ sơ khám</button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Pet ID</th><th>Bác sĩ</th><th>Loại khám</th><th>Trạng thái</th></tr>
+      </thead>
+      <tbody id="v2-encounters-body"></tbody>
+    </table>
+  </div>
+  <div class="pager">
+    <div id="v2-enc-meta" class="muted">Trang 1</div>
+    <div class="pager-actions">
+      <button id="v2-enc-back" class="btn-secondary pager-btn" type="button">Back</button>
+      <button id="v2-enc-next" class="btn-secondary pager-btn" type="button">Next</button>
+    </div>
+  </div>
+</section>
+
+<section id="v2-grooming" class="panel panel-soft">
+  <h3>Grooming API v1</h3>
+  <div class="inline-form" style="margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+    <input id="v2-gs-id" placeholder="Service ID" style="max-width:160px;">
+    <input id="v2-gs-branch" placeholder="Chi nhánh" style="max-width:150px;" value="1">
+    <input id="v2-gs-code" placeholder="Mã dịch vụ" style="max-width:160px;">
+    <input id="v2-gs-name" placeholder="Tên dịch vụ" style="max-width:240px;">
+    <input id="v2-gs-price" placeholder="Giá" style="max-width:160px;" value="120000">
+    <button id="v2-gs-create" class="btn-secondary fit" type="button">Thêm DV</button>
+    <button id="v2-gs-update" class="btn-secondary fit" type="button">Sửa DV</button>
+    <button id="v2-gs-delete" class="btn-secondary fit" type="button">Xóa DV</button>
+    <button id="v2-gs-load" class="btn-secondary fit" type="button">Tải DV</button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>ID</th><th>CN</th><th>Mã</th><th>Tên</th><th>Giá</th><th>Kích hoạt</th></tr>
+      </thead>
+      <tbody id="v2-gs-body"></tbody>
+    </table>
+  </div>
+  <div class="pager">
+    <div id="v2-gs-meta" class="muted">Trang 1</div>
+    <div class="pager-actions">
+      <button id="v2-gs-back" class="btn-secondary pager-btn" type="button">Back</button>
+      <button id="v2-gs-next" class="btn-secondary pager-btn" type="button">Next</button>
+    </div>
+  </div>
+
+  <div class="inline-form" style="margin:12px 0 8px; flex-wrap:wrap; gap:8px;">
+    <input id="v2-go-id" placeholder="Order ID" style="max-width:160px;">
+    <input id="v2-go-branch" placeholder="Chi nhánh" style="max-width:150px;" value="1">
+    <input id="v2-go-customer" placeholder="Customer ID" style="max-width:170px;">
+    <input id="v2-go-pet" placeholder="Pet ID" style="max-width:170px;">
+    <input id="v2-go-service" placeholder="Service ID" style="max-width:170px;">
+    <select id="v2-go-status" style="max-width:170px;">
+      <option value="NEW">Mới tạo</option>
+      <option value="IN_PROGRESS">Đang thực hiện</option>
+      <option value="DONE">Hoàn tất</option>
+      <option value="CANCELLED">Đã hủy</option>
+    </select>
+    <button id="v2-go-create" class="btn-secondary fit" type="button">Tạo phiếu</button>
+    <button id="v2-go-add-item" class="btn-secondary fit" type="button">Thêm DV vào phiếu</button>
+    <button id="v2-go-update-status" class="btn-secondary fit" type="button">Cập nhật trạng thái</button>
+    <button id="v2-go-load" class="btn-secondary fit" type="button">Tải phiếu</button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>ID</th><th>CN</th><th>Customer</th><th>Pet</th><th>Trạng thái</th></tr>
+      </thead>
+      <tbody id="v2-go-body"></tbody>
+    </table>
+  </div>
+  <div class="pager">
+    <div id="v2-go-meta" class="muted">Trang 1</div>
+    <div class="pager-actions">
+      <button id="v2-go-back" class="btn-secondary pager-btn" type="button">Back</button>
+      <button id="v2-go-next" class="btn-secondary pager-btn" type="button">Next</button>
+    </div>
+  </div>
+</section>
+
+<section id="v2-billing" class="panel panel-soft">
+  <h3>Billing API v1</h3>
+  <div class="inline-form" style="margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+    <input id="v2-bill-branch" placeholder="Chi nhánh" style="max-width:150px;" value="1">
+    <input id="v2-bill-customer" placeholder="Customer ID" style="max-width:170px;">
+    <input id="v2-bill-pet" placeholder="Pet ID (tùy chọn)" style="max-width:180px;">
+    <input id="v2-bill-desc" placeholder="Mô tả hóa đơn manual" style="max-width:260px;" value="Dịch vụ phát sinh">
+    <input id="v2-bill-unit-price" placeholder="Đơn giá" style="max-width:140px;" value="100000">
+    <button id="v2-bill-create-manual" class="btn-secondary fit" type="button">Tạo HĐ manual</button>
+  </div>
+  <div class="inline-form" style="margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+    <input id="v2-bill-encounter" placeholder="Encounter ID" style="max-width:170px;">
+    <button id="v2-bill-create-encounter" class="btn-secondary fit" type="button">Tạo HĐ từ khám</button>
+    <input id="v2-bill-grooming-order" placeholder="Grooming Order ID" style="max-width:190px;">
+    <button id="v2-bill-create-grooming" class="btn-secondary fit" type="button">Tạo HĐ từ grooming</button>
+  </div>
+  <div class="inline-form" style="margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+    <input id="v2-bill-id" placeholder="Invoice ID" style="max-width:160px;">
+    <input id="v2-bill-amount" placeholder="Số tiền thu" style="max-width:170px;" value="50000">
+    <input id="v2-bill-note" placeholder="Ghi chú" style="max-width:240px;" value="Thu tiền API">
+    <button id="v2-bill-load" class="btn-secondary fit" type="button">Tải hóa đơn</button>
+    <button id="v2-bill-pay" class="btn-secondary fit" type="button">Thu tiền</button>
+    <button id="v2-bill-cancel" class="btn-secondary fit" type="button">Hủy hóa đơn</button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>ID</th><th>CN</th><th>Khách</th><th>Thú cưng</th><th>Tổng</th><th>Đã thu</th><th>Trạng thái</th></tr>
+      </thead>
+      <tbody id="v2-bill-body"></tbody>
+    </table>
+  </div>
+  <div class="pager">
+    <div id="v2-bill-meta" class="muted">Trang 1</div>
+    <div class="pager-actions">
+      <button id="v2-bill-back" class="btn-secondary pager-btn" type="button">Back</button>
+      <button id="v2-bill-next" class="btn-secondary pager-btn" type="button">Next</button>
+    </div>
+  </div>
+</section>
+
+<section id="v2-treatment" class="panel panel-soft">
+  <h3>Điều trị API v1 (Đơn thuốc - Y lệnh - Tệp đính kèm)</h3>
+  <div class="inline-form" style="margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+    <input id="v2-tx-encounter" placeholder="Encounter ID" style="max-width:170px;">
+    <input id="v2-tx-item" placeholder="Inventory Item ID" style="max-width:190px;">
+    <input id="v2-tx-qty" placeholder="Số lượng" style="max-width:130px;" value="1">
+    <input id="v2-tx-dosage" placeholder="Liều dùng" style="max-width:190px;" value="1 viên">
+    <button id="v2-tx-rx-add" class="btn-secondary fit" type="button">Thêm đơn thuốc</button>
+    <button id="v2-tx-rx-load" class="btn-secondary fit" type="button">Tải đơn thuốc</button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Encounter</th><th>Item</th><th>Số lượng</th><th>Liều dùng</th></tr>
+      </thead>
+      <tbody id="v2-tx-rx-body"></tbody>
+    </table>
+  </div>
+
+  <div class="inline-form" style="margin:12px 0 8px; flex-wrap:wrap; gap:8px;">
+    <input id="v2-tx-inj-id" placeholder="Injection ID" style="max-width:160px;">
+    <input id="v2-tx-inj-item" placeholder="Item ID chích" style="max-width:170px;">
+    <input id="v2-tx-inj-note" placeholder="Ghi chú y lệnh" style="max-width:220px;" value="Theo dõi sau chích">
+    <button id="v2-tx-inj-create" class="btn-secondary fit" type="button">Tạo y lệnh</button>
+    <button id="v2-tx-inj-perform" class="btn-secondary fit" type="button">Xác nhận đã chích</button>
+    <button id="v2-tx-inj-cancel" class="btn-secondary fit" type="button">Hủy y lệnh</button>
+    <button id="v2-tx-inj-load" class="btn-secondary fit" type="button">Tải y lệnh</button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Encounter</th><th>Item</th><th>Trạng thái</th><th>Ghi chú</th></tr>
+      </thead>
+      <tbody id="v2-tx-inj-body"></tbody>
+    </table>
+  </div>
+
+  <div class="inline-form" style="margin:12px 0 8px; flex-wrap:wrap; gap:8px;">
+    <input id="v2-tx-att-id" placeholder="Attachment ID" style="max-width:160px;">
+    <input id="v2-tx-att-note" placeholder="Ghi chú tệp" style="max-width:220px;" value="Tệp API v2">
+    <input id="v2-tx-att-file" type="file" style="max-width:300px;">
+    <button id="v2-tx-att-upload" class="btn-secondary fit" type="button">Tải tệp</button>
+    <button id="v2-tx-att-delete" class="btn-secondary fit" type="button">Xóa tệp</button>
+    <button id="v2-tx-att-load" class="btn-secondary fit" type="button">Tải danh sách tệp</button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Tên tệp</th><th>Dung lượng</th><th>Ghi chú</th><th>Xem</th></tr>
+      </thead>
+      <tbody id="v2-tx-att-body"></tbody>
+    </table>
+  </div>
+</section>
+
+<section id="v2-inventory" class="panel panel-soft">
+  <h3>Kho API v1 (Lô hàng - Giao dịch)</h3>
+  <div class="inline-form" style="margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+    <input id="v2-inv-item-id" placeholder="Item ID" style="max-width:170px;">
+    <input id="v2-inv-batch-code" placeholder="Mã lô" style="max-width:170px;" value="BATCH-V2">
+    <input id="v2-inv-expiry" placeholder="HSD (YYYY-MM-DD)" style="max-width:190px;">
+    <input id="v2-inv-qty-in" placeholder="SL nhập" style="max-width:140px;" value="10">
+    <input id="v2-inv-cost" placeholder="Giá vốn" style="max-width:140px;" value="5000">
+    <button id="v2-inv-receive" class="btn-secondary fit" type="button">Nhập lô</button>
+    <button id="v2-inv-load-batches" class="btn-secondary fit" type="button">Tải lô hàng</button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Item</th><th>Mã lô</th><th>HSD</th><th>Tồn</th></tr>
+      </thead>
+      <tbody id="v2-inv-batches-body"></tbody>
+    </table>
+  </div>
+  <div class="pager">
+    <div id="v2-inv-batches-meta" class="muted">Trang 1</div>
+    <div class="pager-actions">
+      <button id="v2-inv-batches-back" class="btn-secondary pager-btn" type="button">Back</button>
+      <button id="v2-inv-batches-next" class="btn-secondary pager-btn" type="button">Next</button>
+    </div>
+  </div>
+
+  <div class="inline-form" style="margin:12px 0 8px; flex-wrap:wrap; gap:8px;">
+    <input id="v2-inv-issue-batch-id" placeholder="Batch ID" style="max-width:170px;">
+    <input id="v2-inv-qty-out" placeholder="SL xuất" style="max-width:140px;" value="1">
+    <input id="v2-inv-note" placeholder="Ghi chú" style="max-width:220px;" value="Xuất kho API V2">
+    <button id="v2-inv-issue" class="btn-secondary fit" type="button">Xuất kho</button>
+    <button id="v2-inv-load-txns" class="btn-secondary fit" type="button">Tải giao dịch</button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Item</th><th>Batch</th><th>Loại</th><th>Số lượng</th><th>Ghi chú</th></tr>
+      </thead>
+      <tbody id="v2-inv-txns-body"></tbody>
+    </table>
+  </div>
+  <div class="pager">
+    <div id="v2-inv-txns-meta" class="muted">Trang 1</div>
+    <div class="pager-actions">
+      <button id="v2-inv-txns-back" class="btn-secondary pager-btn" type="button">Back</button>
+      <button id="v2-inv-txns-next" class="btn-secondary pager-btn" type="button">Next</button>
+    </div>
+  </div>
+</section>
+
+<script src="/static/v2.js"></script>
+{% endblock %}

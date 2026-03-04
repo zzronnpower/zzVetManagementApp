@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div class="hero-left">
+    <h1 class="hero-title">Chăm sóc toàn diện cho người bạn nhỏ của bạn</h1>
+    <p class="hero-sub">Bảng điều khiển vận hành cho hệ thống phòng khám thú y, spa và grooming. Dữ liệu được tổ chức theo chi nhánh để vận hành ổn định và mở rộng lâu dài.</p>
+    <span class="hero-badge">Xin chào {{ user.full_name }} ({{ role_labels.get(user.role, user.role) }})</span>
+  </div>
+  <div class="hero-right">
+    <h3 style="font-size:24px;">Cảnh báo nhanh</h3>
+    <div class="grid" style="gap:10px;">
+      <div>
+        {% if metrics.low_stock > 0 %}
+          <span class="tag tag-warn">{{ metrics.low_stock }} lô đang chạm ngưỡng tồn thấp</span>
+        {% else %}
+          <span class="tag tag-ok">Không có lô tồn thấp</span>
+        {% endif %}
+      </div>
+      <div>
+        {% if metrics.expiring_batches > 0 %}
+          <span class="tag tag-danger">{{ metrics.expiring_batches }} lô sắp hết hạn trong 30 ngày</span>
+        {% else %}
+          <span class="tag tag-ok">Không có lô cận hạn trong 30 ngày</span>
+        {% endif %}
+      </div>
+      <div class="muted">Hãy vào mục Kho thuốc để kiểm tra chi tiết và xử lý ngay.</div>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <h3 class="section-title" style="margin-bottom:14px;">Số liệu vận hành</h3>
+  <div class="grid grid-4">
+    <div class="metric"><div class="label">Chi nhánh</div><div class="value">{{ metrics.branches }}</div></div>
+    <div class="metric"><div class="label">Khách hàng</div><div class="value">{{ metrics.customers }}</div></div>
+    <div class="metric"><div class="label">Chó mèo</div><div class="value">{{ metrics.pets }}</div></div>
+    <div class="metric"><div class="label">Hồ sơ đang mở</div><div class="value">{{ metrics.encounters_open }}</div></div>
+  </div>
+  <div class="grid grid-2" style="margin-top:12px;">
+    <div class="metric"><div class="label">Phiếu grooming đang xử lý</div><div class="value">{{ metrics.grooming_open }}</div></div>
+    <div class="metric"><div class="label">Hóa đơn chưa tất toán</div><div class="value">{{ metrics.invoices_open }}</div></div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="head-row" style="margin-bottom:12px;">
+    <h3 style="font-size:26px; margin:0;">Không gian vận hành</h3>
+    <span class="muted">Mô phỏng luồng làm việc theo phòng ban</span>
+  </div>
+  <div class="workspace-grid">
+    <article class="workspace-card">
+      <h4>Phòng khám</h4>
+      <p>Quản lý khám bệnh, hồ sơ SOAP, đơn thuốc và lịch tái khám.</p>
+      <a href="/encounters">Mở hồ sơ khám</a>
+    </article>
+    <article class="workspace-card">
+      <h4>Kho & Nhà thuốc</h4>
+      <p>Theo dõi lô thuốc, cảnh báo hạn dùng, nhập xuất và kiểm soát tồn.</p>
+      <a href="/inventory">Mở kho thuốc</a>
+    </article>
+    <article class="workspace-card">
+      <h4>Khách hàng & Thú cưng</h4>
+      <p>Liên kết chủ nuôi, hồ sơ chó mèo và lịch sử chăm sóc theo chi nhánh.</p>
+      <a href="/pets">Mở hồ sơ thú cưng</a>
+    </article>
+  </div>
+</section>
+
+<section class="panel panel-soft">
+  <h3 style="font-size:26px; margin-bottom:10px;">Danh sách chi nhánh</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>ID</th><th>Mã</th><th>Tên chi nhánh</th><th>Trạng thái</th></tr></thead>
+    <tbody>
+      {% for b in branches %}
+      <tr>
+        <td>{{ b.id }}</td>
+        <td>{{ b.code }}</td>
+        <td>{{ b.name }}</td>
+        <td>
+          {% if b.is_active %}
+            <span class="tag tag-ok">Đang hoạt động</span>
+          {% else %}
+            <span class="tag tag-warn">Tạm dừng</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

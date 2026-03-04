@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cún Miu - Quản Lý Phòng Khám Thú Y</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            font-family: 'Quicksand', sans-serif;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .sidebar-item {
+            transition: all 0.3s ease;
+        }
+        
+        .sidebar-item:hover {
+            transform: translateX(5px);
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        
+        .notification-badge {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .tab-active {
+            border-bottom: 3px solid #667eea;
+            color: #667eea;
+            font-weight: 600;
+        }
+        
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .calendar-day {
+            min-height: 100px;
+            border: 1px solid #e5e7eb;
+            transition: all 0.2s;
+        }
+        
+        .calendar-day:hover {
+            background-color: #f3f4f6;
+        }
+        
+        .appointment-card {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .appointment-card:hover {
+            transform: scale(1.02);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <!-- Login Screen -->
+    <div id="loginScreen" class="fixed inset-0 gradient-bg flex items-center justify-center z-50">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md animate-fade-in">
+            <div class="text-center mb-8">
+                <div class="w-20 h-20 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-paw text-3xl text-white"></i>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800">Cún Miu</h1>
+                <p class="text-gray-500 mt-2">Hệ thống quản lý phòng khám thú y</p>
+            </div>
+            
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Email / Tên đăng nhập</label>
+                    <div class="relative">
+                        <i class="fas fa-user absolute left-3 top-3 text-gray-400"></i>
+                        <input type="text" class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none" placeholder="admin@cunmiu.com" value="admin@cunmiu.com">
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Mật khẩu</label>
+                    <div class="relative">
+                        <i class="fas fa-lock absolute left-3 top-3 text-gray-400"></i>
+                        <input type="password" class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none" placeholder="••••••••" value="password">
+                    </div>
+                </div>
+                
+                <div class="flex items-center justify-between text-sm">
+                    <label class="flex items-center">
+                        <input type="checkbox" class="mr-2 rounded text-purple-600 focus:ring-purple-500">
+                        <span class="text-gray-600">Ghi nhớ đăng nhập</span>
+                    </label>
+                    <a href="#" class="text-purple-600 hover:underline">Quên mật khẩu?</a>
+                </div>
+                
+                <button type="submit" class="w-full gradient-bg text-white py-3 rounded-lg font-semibold hover:opacity-90 transition transform hover:scale-[1.02]">
+                    Đăng nhập
+                </button>
+            </form>
+            
+            <div class="mt-6 text-center text-sm text-gray-500">
+                <p>Chi nhánh: <span class="font-semibold text-purple-600">Cún Miu - Quận 1</span></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="mainApp" class="hidden flex h-screen overflow-hidden">
+        
+        <!-- Sidebar -->
+        <aside class="w-64 bg-white shadow-xl flex flex-col z-40">
+            <div class="p-6 border-b border-gray-100">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-paw text-white"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-800">Cún Miu</h2>
+                        <p class="text-xs text-gray-500">Phòng khám thú y</p>
+                    </div>
+                </div>
+            </div>
+            
+            <nav class="flex-1 overflow-y-auto py-4">
+                <div class="px-4 mb-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">Menu chính</div>
+                
+                <a href="#" onclick="showSection('dashboard')" class="sidebar-item flex items-center px-6 py-3 text-gray-700 hover:bg-purple-50 hover:text-purple-600 border-l-4 border-transparent hover:border-purple-600">
+                    <i class="fas fa-home w-6"></i>
+                    <span class="font-medium">Tổng quan</span>
+                </a>
+                
+                <a href="#" onclick="showSection('appointments')" class="sidebar-item flex items-center px-6 py-3 text-gray-700 hover:bg-purple-50 hover:text-purple-600 border-l-4 border-transparent hover:border-purple-600">
+                    <i class="fas fa-calendar-alt w-6"></i>
+                    <span class="font-medium">Lịch hẹn</span>
+                    <span class="ml-auto bg-red-500 text-white text-xs rounded-full px-2 py-0.5 notification-badge">3</span>
+                </a>
+                
+                <a href="#" onclick="showSection('patients')" class="sidebar-item flex items-center px-6 py-3 text-gray-700 hover:bg-purple-50 hover:text-purple-600 border-l-4 border-transparent hover:border-purple-600">
+                    <i class="fas fa-paw w-6"></i>
+                    <span class="font-medium">Bệnh nhân</span>
+                </a>
+                
+                <a href="#" onclick="showSection('medical-records')" class="sidebar-item flex items-center px-6 py-3 text-gray-700 hover:bg-purple-50 hover:text-purple-600 border-l-4 border-transparent hover:border-purple-600">
+                    <i class="fas fa-file-medical w-6"></i>
+                    <span class="font-medium">Hồ sơ y tế</span>
+                </a>
+                
+                <a href="#" onclick="showSection('vaccination')" class="sidebar-item flex items-center px-6 py-3 text-gray-700 hover:bg-purple-50 hover:text-purple-600 border-l-4 border-transparent hover:border-purple-600">
+                    <i class="fas fa-syringe w-6"></i>
+                    <span class="font-medium">Tiêm chủng</span>
+                </a>
+                
+                <a href="#" onclick="showSection('boarding')" class="sidebar-item flex items-center px-6 py-3 text-gray-700 hover:bg-purple-50 hover:text-purple-600 border-l-4 border-transparent hover:border-purple-600">
+                    <i class="fas fa-hospital w-6"></i>
+                    <span class="font-medium">Nội trú</span>
+                    <span class="ml-auto bg-blue-500 text-white text-xs rounded-full px-2 py-0.5">5</span>
+                </a>
+                
+                <a href="#" onclick="showSection('inventory')" class="sidebar-item flex items-center px-6 py-3 text-gray-700 hover:bg-purple-50 hover:text-purple-600 border-l-4 border-transparent hover:border-purple-600">
+                    <i class="fas fa-boxes w-6"></i>
+                    <span class="font-medium">Kho & POS</span>
+                </a>
+                
+                <a href="#" onclick="showSection('staff')" class="sidebar-item flex items-center px-6 py-3 text-gray-700 hover:bg-purple-50 hover:text-purple-600 border-l-4 border-transparent hover:border-purple-600">
+                    <i class="fas fa-users-cog w-6"></i>
+                    <span class="font-medium">Nhân viên</span>
+                </a>
+                
+                <a href="#" onclick="showSection('branches')" class="sidebar-item flex items-center px-6 py-3 text-gray-700 hover:bg-purple-50 hover:text-purple-600 border-l-4 border-transparent hover:border-purple-600">
+                    <i class="fas fa-code-branch w-6"></i>
+                    <span class="font-medium">Chi nhánh</span>
+                </a>
+                
+                <a href="#" onclick="showSection('notifications')" class="sidebar-item flex items-center px-6 py-3 text-gray-700 hover:bg-purple-50 hover:text-purple-600 border-l-4 border-transparent hover:border-purple-600">
+                    <i class="fas fa-bell w-6"></i>
+                    <span class="font-medium">Thông báo</span>
+                    <span class="ml-auto bg-yellow-500 text-white text-xs rounded-full px-2 py-0.5">8</span>
+                </a>
+            </nav>
+            
+            <div class="p-4 border-t border-gray-100">
+                <div class="flex items-center space-x-3">
+                    <img src="https://ui-avatars.com/api/?name=Admin+CunMiu&background=667eea&color=fff" class="w-10 h-10 rounded-full">
+                    <div class="flex-1">
+                        <p class="text-sm font-semibold text-gray-800">Bác sĩ Nguyễn</p>
+                        <p class="text-xs text-gray-500">Quản trị viên</p>
+                    </div>
+                    <button onclick="logout()" class="text-gray-400 hover:text-red-500">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col overflow-hidden">
+            <!-- Top Header -->
+            <header class="bg-white shadow-sm border-b border-gray-100 px-8 py-4 flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <h2 id="pageTitle" class="text-2xl font-bold text-gray-800">Tổng quan</h2>
+                    <span class="px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm font-medium">
+                        <i class="fas fa-map-marker-alt mr-1"></i> Chi nhánh Quận 1
+                    </span>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <button class="relative p-2 text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-search text-xl"></i>
+                    </button>
+                    <button class="relative p-2 text-gray-400 hover:text-gray-600" onclick="showSection('notifications')">
+                        <i class="fas fa-bell text-xl"></i>
+                        <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                    </button>
+                    <button class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition flex items-center space-x-2" onclick="openQuickAction()">
+                        <i class="fas fa-plus"></i>
+                        <span>Thao tác nhanh</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Content Area -->
+            <div id="contentArea" class="flex-1 overflow-y-auto p-8 bg-gray-50">
+                
+                <!-- Dashboard Section -->
+                <div id="dashboard" class="section animate-fade-in">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white rounded-xl shadow-sm p-6 card-hover border-l-4 border-purple-500">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-500 mb-1">Tổng bệnh nhân</p>
+                                    <h3 class="text-2xl font-bold text-gray-800">1,284</h3>
+                                    <p class="text-xs text-green-500 mt-1"><i class="fas fa-arrow-up"></i> +12% tháng này</p>
+                                </div>
+                                <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-paw text-purple-600 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl shadow-sm p-6 card-hover border-l-4 border-blue-500">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-500 mb-1">Lịch hẹn hôm nay</p>
+                                    <h3 class="text-2xl font-bold text-gray-800">24</h3>
+                                    <p class="text-xs text-blue-500 mt-1">8 đã hoàn thành</p>
+                                </div>
+                                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-calendar-check text-blue-600 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl shadow-sm p-6 card-hover border-l-4 border-green-500">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-500 mb-1">Doanh thu hôm nay</p>
+                                    <h3 class="text-2xl font-bold text-gray-800">12.5M</h3>
+                                    <p class="text-xs text-green-500 mt-1"><i class="fas fa-arrow-up"></i> +5% so với hôm qua</p>
+                                </div>
+                                <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-dollar-sign text-green-600 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl shadow-sm p-6 card-hover border-l-4 border-orange-500">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-500 mb-1">Đang nội trú</p>
+                                    <h3 class="text-2xl font-bold text-gray-800">8</h3>
+                                    <p class="text-xs text-orange-500 mt-1">3 cần theo dõi đặc biệt</p>
+                                </div>
+                                <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-bed text-orange-600 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex items-center justify-between mb-6">
+                                <h3 class="text-lg font-bold text-gray-800">Lịch hẹn hôm nay</h3>
+                                <button onclick="showSection('appointments')" class="text-purple-600 text-sm hover:underline">Xem tất cả</button>
+                            </div>
+                            <div class="space-y-3">
+                                <div class="flex items-center p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition cursor-pointer">
+                                    <img src="https://ui-avatars.com/api/?name=Milo&background=random" class="w-12 h-12 rounded-full mr-4">
+                                    <div class="flex-1">
+                                        <h4 class="font-semibold text-gray-800">Milo (Golden Retriever)</h4>
+                                        <p class="text-sm text-gray-500">Chủ: Chị Lan | Tiêm phòng dại</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="font-semibold text-purple-600">09:00</p>
+                                        <span class="status-badge bg-yellow-100 text-yellow-700">Chờ khám</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition cursor-pointer">
+                                    <img src="https://ui-avatars.com/api/?name=Kitty&background=random" class="w-12 h-12 rounded-full mr-4">
+                                    <div class="flex-1">
+                                        <h4 class="font-semibold text-gray-800">Kitty (Mèo Anh)</h4>
+                                        <p class="text-sm text-gray-500">Chủ: Anh Minh | Khám sức khỏe định kỳ</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="font-semibold text-purple-600">09:30</p>
+                                        <span class="status-badge bg-green-100 text-green-700">Đang khám</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition cursor-pointer">
+                                    <img src="https://ui-avatars.com/api/?name=Lu&background=random" class="w-12 h-12 rounded-full mr-4">
+                                    <div class="flex-1">
+                                        <h4 class="font-semibold text-gray-800">Lu (Poodle)</h4>
+                                        <p class="text-sm text-gray-500">Chủ: Cô Hương | Cắt tỉa lông</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="font-semibold text-purple-600">10:00</p>
+                                        <span class="status-badge bg-gray-100 text-gray-600">Sắp tới</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <h3 class="text-lg font-bold text-gray-800 mb-4">Thông báo gần đây</h3>
+                            <div class="space-y-4">
+                                <div class="flex items-start space-x-3 pb-3 border-b border-gray-100">
+                                    <div class="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-exclamation text-red-500 text-sm"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-800">Vaccine sắp hết hạn</p>
+                                        <p class="text-xs text-gray-500 mt-1">5 thú cưng cần tiêm nhắc lại trong tuần này</p>
+                                        <p class="text-xs text-gray-400 mt-1">2 giờ trước</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-start space-x-3 pb-3 border-b border-gray-100">
+                                    <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-box text-blue-500 text-sm"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-800">Tồn kho thấp</p>
+                                        <p class="text-xs text-gray-500 mt-1">Thuốc kháng sinh A sắp hết (còn 5 lọ)</p>
+                                        <p class="text-xs text-gray-400 mt-1">4 giờ trước</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-start space-x-3">
+                                    <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-check text-green-500 text-sm"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-800">Xuất viện thành công</p>
+                                        <p class="text-xs text-gray-500 mt-1">Bé Mận đã hồi phục và xuất viện</p>
+                                        <p class="text-xs text-gray-400 mt-1">Hôm qua</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Appointments Section -->
+                <div id="appointments" class="section hidden animate-fade-in">
+                    <div class="bg-white rounded-xl shadow-sm mb-6">
+                        <div class="border-b border-gray-200">
+                            <div class="flex space-x-8 px-6">
+                                <button onclick="switchTab('calendar-view')" id="tab-calendar-view" class="tab-active py-4 px-2 text-sm font-medium text-gray-700 hover:text-purple-600 transition">
+                                    <i class="fas fa-calendar-alt mr-2"></i>Lịch
+                                </button>
+                                <button onclick="switchTab('list-view')" id="tab-list-view" class="py-4 px-2 text-sm font-medium text-gray-500 hover:text-purple-600 transition">
+                                    <i class="fas fa-list mr-2"></i>Danh sách
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="p-6">
+                            <div class="flex items-center justify-between mb-6">
+                                <div class="flex items-center space-x-4">
+                                    <button class="p-2 hover:bg-gray-100 rounded-lg"><i class="fas fa-chevron-left"></i></button>
+                                    <h3 class="text-lg font-semibold">Tháng 3, 2026</h3>
+                                    <button class="p-2 hover:bg-gray-100 rounded-lg"><i class="fas fa-chevron-right"></i></button>
+                                </div>
+                                <button onclick="openModal('newAppointmentModal')" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition">
+                                    <i class="fas fa-plus mr-2"></i>Đặt lịch mới
+                                </button>
+                            </div>
+                            
+                            <div id="calendar-view" class="tab-content">
+                                <div class="grid grid-cols-7 gap-px bg-gray-200 border border-gray-200 rounded-lg overflow-hidden">
+                                    <div class="bg-gray-50 p-3 text-center text-sm font-semibold text-gray-700">CN</div>
+                                    <div class="bg-gray-50 p-3 text-center text-sm font-semibold text-gray-700">T2</div>
+                                    <div class="bg-gray-50 p-3 text-center text-sm font-semibold text-gray-700">T3</div>
+                                    <div class="bg-gray-50 p-3 text-center text-sm font-semibold text-gray-700">T4</div>
+                                    <div class="bg-gray-50 p-3 text-center text-sm font-semibold text-gray-700">T5</div>
+                                    <div class="bg-gray-50 p-3 text-center text-sm font-semibold text-gray-700">T6</div>
+                                    <div class="bg-gray-50 p-3 text-center text-sm font-semibold text-gray-700">T7</div>
+                                    
+                                    <!-- Calendar days -->
+                                    <div class="calendar-day bg-white p-2">
+                                        <span class="text-sm text-gray-400">23</span>
+                                    </div>
+                                    <div class="calendar-day bg-white p-2">
+                                        <span class="text-sm text-gray-400">24</span>
+                                    </div>
+                                    <div class="calendar-day bg-white p-2">
+                                        <span class="text-sm text-gray-400">25</span>
+                                    </div>
+                                    <div class="calendar-day bg-white p-2">
+                                        <span class="text-sm text-gray-400">26</span>
+                                    </div>
+                                    <div class="calendar-day bg-white p-2">
+                                        <span class="text-sm text-gray-400">27</span>
+                                    </div>
+                                    <div class="calendar-day bg-white p-2">
+                                        <span class="text-sm text-gray-400">28</span>
+                                    </div>
+                                    <div class="calendar-day bg-white p-2">
+                                        <span class="text-sm">1</span>
+                                    </div>
+                                    
+                                    <div class="calendar-day bg-white p-2">
+                                        <span class="text-sm">2</span>
+                                        <div class="mt-1 space-y-1">
+                                            <div class="text-xs bg-purple-100 text-purple-700 p-1 rounded">09:00 - Milo</div>
+                                            <div class="text-xs bg-blue-100 text-blue-700 p-1 rounded">10:30 - Kitty</div>
+                                        </div>
+                                    </div>
+                                    <div class="calendar-day bg-white p-2">
+                                        <span class="text-sm">3</span>
+                                    </div>
+                                    <div class="calendar-day bg-white p-2">
+                                        <span class="text-sm">4</span>
+                                        <div class="mt-1 space-y-1">
+                                            <div class="text-xs bg-green-100 text-green-700 p-1 rounded">14:00 - Lu</div>
+                                        </div>
+                                    </div>
+                                    <div class="calendar-day bg-white p-2">
+                                        <span class="text-sm">5</span>
+                                    </div>
+                                    <div class="calendar-day bg-white p-2">
+                                        <span class="text-sm">6</span>
+                                    </div>
+                                    <div class="calendar-day bg-white p-2">
+                                        <span class="text-sm">7</span>
+                                    </div>
+                                    <div class="calendar-day bg-white p-2">
+                                        <span class="text-sm">8</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div id="list-view" class="tab-content hidden">
+                                <div class="overflow-x-auto">
+                                    <table class="w-full">
+                                        <thead class="bg-gray-50">
+                                            <tr>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thời gian</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thú cưng</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Chủ sở hữu</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Dịch vụ</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Bác sĩ</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Trạng thái</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thao tác</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-200">
+                                            <tr class="hover:bg-gray-50">
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">09:00 - 09:30</td>
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <div class="flex items-center">
+                                                        <img class="h-8 w-8 rounded-full mr-3" src="https://ui-avatars.com/api/?name=Milo&background=random" alt="">
+                                                        <span class="text-sm font-medium text-gray-900">Milo</span>
+                                                    </div>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">Chị Lan</td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">Tiêm phòng dại</td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">BS. Nguyễn</td>
+                                                <td class="px-6 py-4 whitespace-nowrap"><span class="status-badge bg-yellow-100 text-yellow-700">Chờ khám</span></td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                    <button class="text-purple-600 hover:text-purple-900 mr-3"><i class="fas fa-edit"></i></button>
+                                                    <button class="text-red-600 hover:text-red-900"><i class="fas fa-trash"></i></button>
+                                                </td>
+                                            </tr>
+                                            <tr class="hover:bg-gray-50">
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">09:30 - 10:00</td>
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <div class="flex items-center">
+                                                        <img class="h-8 w-8 rounded-full mr-3" src="https://ui-avatars.com/api/?name=Kitty&background=random" alt="">
+                                                        <span class="text-sm font-medium text-gray-900">Kitty</span>
+                                                    </div>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">Anh Minh</td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">Khám sức khỏe</td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">BS. Trần</td>
+                                                <td class="px-6 py-4 whitespace-nowrap"><span class="status-badge bg-green-100 text-green-700">Đang khám</span></td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                    <button class="text-purple-600 hover:text-purple-900 mr-3"><i class="fas fa-edit"></i></button>
+                                                    <button class="text-red-600 hover:text-red-900"><i class="fas fa-trash"></i></button>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Patients Section -->
+                <div id="patients" class="section hidden animate-fade-in">
+                    <div class="bg-white rounded-xl shadow-sm">
+                        <div class="p-6 border-b border-gray-200 flex items-center justify-between">
+                            <div class="flex items-center space-x-4 flex-1 max-w-lg">
+                                <div class="relative flex-1">
+                                    <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                                    <input type="text" placeholder="Tìm kiếm bệnh nhân..." class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none">
+                                </div>
+                                <select class="border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-purple-500 outline-none">
+                                    <option>Tất cả loài</option>
+                                    <option>Chó</option>
+                                    <option>Mèo</option>
+                                    <option>Khác</option>
+                                </select>
+                            </div>
+                            <button onclick="openModal('newPatientModal')" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition ml-4">
+                                <i class="fas fa-plus mr-2"></i>Thêm bệnh nhân
+                            </button>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
+                            <div class="border border-gray-200 rounded-xl p-6 hover:shadow-lg transition cursor-pointer">
+                                <div class="flex items-start justify-between mb-4">
+                                    <img src="https://ui-avatars.com/api/?name=Milo&background=random" class="w-16 h-16 rounded-full">
+                                    <span class="status-badge bg-green-100 text-green-700">Đang điều trị</span>
+                                </div>
+                                <h3 class="text-lg font-bold text-gray-800 mb-1">Milo</h3>
+                                <p class="text-sm text-gray-500 mb-3">Golden Retriever • 3 tuổi • Đực</p>
+                                <div class="space-y-2 text-sm">
+                                    <p class="flex items-center text-gray-600"><i class="fas fa-user w-5 text-gray-400"></i> Chị Lan Nguyễn</p>
+                                    <p class="flex items-center text-gray-600"><i class="fas fa-phone w-5 text-gray-400"></i> 0901234567</p>
+                                    <p class="flex items-center text-gray-600"><i class="fas fa-history w-5 text-gray-400"></i> 5 lần khám</p>
+                                </div>
+                                <div class="mt-4 pt-4 border-t border-gray-100 flex space-x-2">
+                                    <button class="flex-1 bg-purple-50 text-purple-600 py-2 rounded-lg text-sm font-medium hover:bg-purple-100">Xem hồ sơ</button>
+                                    <button class="flex-1 bg-gray-50 text-gray-600 py-2 rounded-lg text-sm font-medium hover:bg-gray-100">Đặt lịch</button>
+                                </div>
+                            </div>
+                            
+                            <div class="border border-gray-200 rounded-xl p-6 hover:shadow-lg transition cursor-pointer">
+                                <div class="flex items-start justify-between mb-4">
+                                    <img src="https://ui-avatars.com/api/?name=Kitty&background=random" class="w-16 h-16 rounded-full">
+                                    <span class="status-badge bg-blue-100 text-blue-700">Khỏe mạnh</span>
+                                </div>
+                                <h3 class="text-lg font-bold text-gray-800 mb-1">Kitty</h3>
+                                <p class="text-sm text-gray-500 mb-3">Mèo Anh lông ngắn • 2 tuổi • Cái</p>
+                                <div class="space-y-2 text-sm">
+                                    <p class="flex items-center text-gray-600"><i class="fas fa-user w-5 text-gray-400"></i> Anh Minh Trần</p>
+                                    <p class="flex items-center text-gray-600"><i class="fas fa-phone w-5 text-gray-400"></i> 0912345678</p>
+                                    <p class="flex items-center text-gray-600"><i class="fas fa-history w-5 text-gray-400"></i> 3 lần khám</p>
+                                </div>
+                                <div class="mt-4 pt-4 border-t border-gray-100 flex space-x-2">
+                                    <button class="flex-1 bg-purple-50 text-purple-600 py-2 rounded-lg text-sm font-medium hover:bg-purple-100">Xem hồ sơ</button>
+                                    <button class="flex-1 bg-gray-50 text-gray-600 py-2 rounded-lg text-sm font-medium hover:bg-gray-100">Đặt lịch</button>
+                                </div>
+                            </div>
+                            
+                            <div class="border border-gray-200 rounded-xl p-6 hover:shadow-lg transition cursor-pointer">
+                                <div class="flex items-start justify-between mb-4">
+                                    <img src="https://ui-avatars.com/api/?name=Lu&background=random" class="w-16 h-16 rounded-full">
+                                    <span class="status-badge bg-yellow-100 text-yellow-700">Theo dõi</span>
+                                </div>
+                                <h3 class="text-lg font-bold text-gray-800 mb-1">Lu</h3>
+                                <p class="text-sm text-gray-500 mb-3">Poodle • 1 tuổi • Đực</p>
+                                <div class="space-y-2 text-sm">
+                                    <p class="flex items-center text-gray-600"><i class="fas fa-user w-5 text-gray-400"></i> Cô Hương Lê</p>
+                                    <p class="flex items-center text-gray-600"><i class="fas fa-phone w-5 text-gray-400"></i> 0923456789</p>
+                                    <p class="flex items-center text-gray-600"><i class="fas fa-history w-5 text-gray-400"></i> 2 lần khám</p>
+                                </div>
+                                <div class="mt-4 pt-4 border-t border-gray-100 flex space-x-2">
+                                    <button class="flex-1 bg-purple-50 text-purple-600 py-2 rounded-lg text-sm font-medium hover:bg-purple-100">Xem hồ sơ</button>
+                                    <button class="flex-1 bg-gray-50 text-gray-600 py-2 rounded-lg text-sm font-medium hover:bg-gray-100">Đặt lịch</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Medical Records Section -->
+                <div id="medical-records" class="section hidden animate-fade-in">
+                    <div class="bg-white rounded-xl shadow-sm">
+                        <div class="p-6 border-b border-gray-200">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-bold text-gray-800">Hồ sơ y tế: Milo</h3>
+                                <button class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700">
+                                    <i class="fas fa-plus mr-2"></i>Thêm bệnh án
+                                </button>
+                            </div>
+                            <div class="flex items-center space-x-4 bg-gray-50 p-4 rounded-lg">
+                                <img src="https://ui-avatars.com/api/?name=Milo&background=random" class="w-16 h-16 rounded-full">
+                                <div class="flex-1">
+                                    <h4 class="font-bold text-gray-800">Milo (Golden Retriever)</h4>
+                                    <p class="text-sm text-gray-500">3 tuổi • Đực • 25kg • Chị Lan Nguyễn</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-sm text-gray-500">Mã bệnh nhân</p>
+                                    <p class="font-mono font-bold text-purple-600">PET-2024-001</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="p-6">
+                            <div class="space-y-6">
+                                <div class="border-l-4 border-purple-500 pl-6 relative">
+                                    <div class="absolute -left-2 top-0 w-4 h-4 bg-purple-500 rounded-full"></div>
+                                    <div class="bg-gray-50 rounded-lg p-4">
+                                        <div class="flex items-center justify-between mb-2">
+                                            <span class="text-sm font-semibold text-purple-600">15/02/2026</span>
+                                            <span class="status-badge bg-green-100 text-green-700">Đã hoàn thành</span>
+                                        </div>
+                                        <h4 class="font-bold text-gray-800 mb-2">Khám sức khỏe định kỳ</h4>
+                                        <p class="text-sm text-gray-600 mb-3">Bệnh nhân khỏe mạnh, tiêm phòng đầy đủ. Cân nặng ổn định.</p>
+                                        <div class="grid grid-cols-2 gap-4 text-sm">
+                                            <div>
+                                                <span class="text-gray-500">Chẩn đoán:</span>
+                                                <span class="text-gray-800 font-medium">Khỏe mạnh</span>
+                                            </div>
+                                            <div>
+                                                <span class="text-gray-500">Bác sĩ:</span>
+                                                <span class="text-gray-800 font-medium">BS. Nguyễn Văn A</span>
+                                            </div>
+                                            <div>
+                                                <span class="text-gray-500">Thuốc:</span>
+                                                <span class="text-gray-800 font-medium">Vitamin tổng hợp</span>
+                                            </div>
+                                            <div>
+                                                <span class="text-gray-500">Tái khám:</span>
+                                                <span class="text-gray-800 font-medium">15/05/2026</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="border-l-4 border-blue-500 pl-6 relative">
+                                    <div class="absolute -left-2 top-0 w-4 h-4 bg-blue-500 rounded-full"></div>
+                                    <div class="bg-gray-50 rounded-lg p-4">
+                                        <div class="flex items-center justify-between mb-2">
+                                            <span class="text-sm font-semibold text-blue-600">10/01/2026</span>
+                                            <span class="status-badge bg-green-100 text-green-700">Đã hoàn thành</span>
+                                        </div>
+                                        <h4 class="font-bold text-gray-800 mb-2">Điều trị viêm da</h4>
+                                        <p class="text-sm text-gray-600 mb-3">Bệnh nhân bị viêm da do dị ứng thức ăn. Đã kê đơn thuốc và hướng dẫn chế độ ăn.</p>
+                                        <div class="grid grid-cols-2 gap-4 text-sm">
+                                            <div>
+                                                <span class="text-gray-500">Chẩn đoán:</span>
+                                                <span class="text-gray-800 font-medium">Viêm da dị ứng</span>
+                                            </div>
+                                            <div>
+                                                <span class="text-gray-500">Bác sĩ:</span>
+                                                <span class="text-gray-800 font-medium">BS. Trần Thị B</span>
+                                            </div>
+                                            <div>
+                                                <span class="text-gray-500">Thuốc:</span>
+                                                <span class="text-gray-800 font-medium">Kháng sinh, thuốc bôi</span>
+                                            </div>
+                                            <div>
+                                                <span class="text-gray-500">Tái khám:</span>
+                                                <span class="text-gray-800 font-medium">24/01/2026</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Vaccination Section -->
+                <div id="vaccination" class="section hidden animate-fade-in">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex items-center justify-between mb-6">
+                                <h3 class="text-lg font-bold text-gray-800">Lịch tiêm chủng sắp tới</h3>
+                                <button class="text-purple-600 hover:underline text-sm">Xem tất cả</button>
+                            </div>
+                            <div class="space-y-4">
+                                <div class="flex items-center p-4 bg-red-50 border border-red-100 rounded-lg">
+                                    <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mr-4">
+                                        <i class="fas fa-syringe text-red-500"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <h4 class="font-semibold text-gray-800">Milo - Tiêm phòng dại (nhắc lại)</h4>
+                                        <p class="text-sm text-gray-500">Chủ: Chị Lan | Hết hạn: 05/03/2026</p>
+                                    </div>
+                                    <button class="bg-red-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-red-600">Nhắc nhở</button>
+                                </div>
+                                
+                                <div class="flex items-center p-4 bg-yellow-50 border border-yellow-100 rounded-lg">
+                                    <div class="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center mr-4">
+                                        <i class="fas fa-syringe text-yellow-600"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <h4 class="font-semibold text-gray-800">Kitty - Tiêm phòng 5 bệnh</h4>
+                                        <p class="text-sm text-gray-500">Chủ: Anh Minh | Hết hạn: 10/03/2026</p>
+                                    </div>
+                                    <button class="bg-yellow-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-yellow-600">Nhắc nhở</button>
+                                </div>
+                                
+                                <div class="flex items-center p-4 bg-blue-50 border border-blue-100 rounded-lg">
+                                    <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mr-4">
+                                        <i class="fas fa-syringe text-blue-500"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <h4 class="font-semibold text-gray-800">Lu - Tiêm phòng tổng hợp</h4>
+                                        <p class="text-sm text-gray-500">Chủ: Cô Hương | Hết hạn: 15/03/2026</p>
+                                    </div>
+                                    <button class="bg-blue-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-600">Nhắc nhở</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <h3 class="text-lg font-bold text-gray-800 mb-4">Thống kê tiêm chủng</h3>
+                            <canvas id="vaccinationChart" width="300" height="300"></canvas>
+                            <div class="mt-4 space-y-2">
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-600">Đã tiêm tháng này</span>
+                                    <span class="font-semibold text-green-600">45</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-600">Sắp hết hạn</span>
+                                    <span class="font-semibold text-yellow-600">12</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-600">Quá hạn</span>
+                                    <span class="font-semibold text-red-600">3</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Boarding Section -->
+                <div id="boarding" class="section hidden animate-fade-in">
+                    <div class="bg-white rounded-xl shadow-sm">
+                        <div class="p-6 border-b border-gray-200 flex items-center justify-between">
+                            <h3 class="text-lg font-bold text-gray-800">Quản lý nội trú</h3>
+                            <div class="flex space-x-2">
+                                <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm">Trống: 5</span>
+                                <span class="px-3 py-1 bg-red-100 text-red-700 rounded-full text-sm">Đầy: 3</span>
+                            </div>
+                        </div>
+                        
+                        <div class="p-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                                <div class="border-2 border-green-200 bg-green-50 rounded-lg p-4 text-center">
+                                    <i class="fas fa-door-open text-3xl text-green-500 mb-2"></i>
+                                    <h4 class="font-semibold text-gray-800">Phòng 101</h4>
+                                    <p class="text-sm text-green-600">Trống</p>
+                                </div>
+                                <div class="border-2 border-red-200 bg-red-50 rounded-lg p-4">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <i class="fas fa-bed text-3xl text-red-500"></i>
+                                        <span class="status-badge bg-red-100 text-red-700">Đầy</span>
+                                    </div>
+                                    <h4 class="font-semibold text-gray-800">Phòng 102</h4>
+                                    <p class="text-sm text-gray-600">Milo (Từ 01/03)</p>
+                                    <p class="text-xs text-gray-500">Theo dõi sau phẫu thuật</p>
+                                </div>
+                                <div class="border-2 border-red-200 bg-red-50 rounded-lg p-4">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <i class="fas fa-bed text-3xl text-red-500"></i>
+                                        <span class="status-badge bg-orange-100 text-orange-700">Sắp trả</span>
+                                    </div>
+                                    <h4 class="font-semibold text-gray-800">Phòng 103</h4>
+                                    <p class="text-sm text-gray-600">Kitty (Từ 28/02)</p>
+                                    <p class="text-xs text-gray-500">Trả phòng: 03/03</p>
+                                </div>
+                                <div class="border-2 border-green-200 bg-green-50 rounded-lg p-4 text-center">
+                                    <i class="fas fa-door-open text-3xl text-green-500 mb-2"></i>
+                                    <h4 class="font-semibold text-gray-800">Phòng 104</h4>
+                                    <p class="text-sm text-green-600">Trống</p>
+                                </div>
+                            </div>
+                            
+                            <h4 class="font-semibold text-gray-800 mb-4">Danh sách bệnh nhân nội trú</h4>
+                            <div class="overflow-x-auto">
+                                <table class="w-full">
+                                    <thead class="bg-gray-50">
+                                        <tr>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thú cưng</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Phòng</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Ngày vào</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Ngày ra dự kiến</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tình trạng</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thao tác</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-200">
+                                        <tr>
+                                            <td class="px-6 py-4">
+                                                <div class="flex items-center">
+                                                    <img class="h-10 w-10 rounded-full mr-3" src="https://ui-avatars.com/api/?name=Milo&background=random">
+                                                    <div>
+                                                        <div class="text-sm font-medium text-gray-900">Milo</div>
+                                                        <div class="text-sm text-gray-500">Chị Lan</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-6 py-4 text-sm text-gray-900">102</td>
+                                            <td class="px-6 py-4 text-sm text-gray-500">01/03/2026</td>
+                                            <td class="px-6 py-4 text-sm text-gray-500">05/03/2026</td>
+                                            <td class="px-6 py-4"><span class="status-badge bg-yellow-100 text-yellow-700">Theo dõi</span></td>
+                                            <td class="px-6 py-4 text-sm font-medium">
+                                                <button class="text-purple-600 hover:text-purple-900 mr-3">Chi tiết</button>
+                                                <button class="text-red-600 hover:text-red-900">Xuất viện</button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Inventory & POS Section -->
+                <div id="inventory" class="section hidden animate-fade-in">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 space-y-6">
+                            <div class="bg-white rounded-xl shadow-sm p-6">
+                                <div class="flex items-center justify-between mb-6">
+                                    <h3 class="text-lg font-bold text-gray-800">Quản lý kho thuốc</h3>
+                                    <button class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700">
+                                        <i class="fas fa-plus mr-2"></i>Nhập hàng
+                                    </button>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full">
+                                        <thead class="bg-gray-50">
+                                            <tr>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Sản phẩm</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Số lượng</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Hạn sử dụng</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Trạng thái</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-200">
+                                            <tr>
+                                                <td class="px-6 py-4">
+                                                    <div class="text-sm font-medium text-gray-900">Vaccine phòng dại</div>
+                                                    <div class="text-sm text-gray-500">Lô: VAC-2026-001</div>
+                                                </td>
+                                                <td class="px-6 py-4 text-sm text-gray-900">25 liều</td>
+                                                <td class="px-6 py-4 text-sm text-gray-500">12/2026</td>
+                                                <td class="px-6 py-4"><span class="status-badge bg-green-100 text-green-700">Tốt</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td class="px-6 py-4">
+                                                    <div class="text-sm font-medium text-gray-900">Kháng sinh A</div>
+                                                    <div class="text-sm text-gray-500">Lô: ANT-2026-015</div>
+                                                </td>
+                                                <td class="px-6 py-4 text-sm text-gray-900">5 lọ</td>
+                                                <td class="px-6 py-4 text-sm text-gray-500">06/2026</td>
+                                                <td class="px-6 py-4"><span class="status-badge bg-red-100 text-red-700">Sắp hết</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td class="px-6 py-4">
+                                                    <div class="text-sm font-medium text-gray-900">Thuốc sổ giun</div>
+                                                    <div class="text-sm text-gray-500">Lô: DEW-2026-008</div>
+                                                </td>
+                                                <td class="px-6 py-4 text-sm text-gray-900">50 viên</td>
+                                                <td class="px-6 py-4 text-sm text-gray-500">09/2026</td>
+                                                <td class="px-6 py-4"><span class="status-badge bg-green-100 text-green-700">Tốt</span></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <h3 class="text-lg font-bold text-gray-800 mb-4">POS - Thanh toán nhanh</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Khách hàng</label>
+                                    <select class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-purple-500 outline-none">
+                                        <option>Chị Lan (Milo)</option>
+                                        <option>Anh Minh (Kitty)</option>
+                                        <option>Cô Hương (Lu)</option>
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Dịch vụ/Sản phẩm</label>
+                                    <div class="space-y-2">
+                                        <div class="flex items-center justify-between p-2 bg-gray-50 rounded">
+                                            <span class="text-sm">Tiêm phòng dại</span>
+                                            <span class="text-sm font-semibold">250,000đ</span>
+                                        </div>
+                                        <button class="w-full py-2 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-purple-500 hover:text-purple-600">
+                                            <i class="fas fa-plus mr-2"></i>Thêm dịch vụ
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div class="border-t pt-4">
+                                    <div class="flex justify-between mb-2">
+                                        <span class="text-gray-600">Tạm tính</span>
+                                        <span class="font-semibold">250,000đ</span>
+                                    </div>
+                                    <div class="flex justify-between mb-4">
+                                        <span class="text-gray-600">Giảm giá</span>
+                                        <span class="font-semibold">0đ</span>
+                                    </div>
+                                    <div class="flex justify-between text-lg font-bold">
+                                        <span>Tổng cộng</span>
+                                        <span class="text-purple-600">250,000đ</span>
+                                    </div>
+                                </div>
+                                
+                                <button class="w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition">
+                                    Thanh toán
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Staff Section -->
+                <div id="staff" class="section hidden animate-fade-in">
+                    <div class="bg-white rounded-xl shadow-sm">
+                        <div class="p-6 border-b border-gray-200 flex items-center justify-between">
+                            <h3 class="text-lg font-bold text-gray-800">Quản lý nhân viên</h3>
+                            <button onclick="openModal('newStaffModal')" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700">
+                                <i class="fas fa-plus mr-2"></i>Thêm nhân viên
+                            </button>
+                        </div>
+                        
+                        <div class="p-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                <div class="border border-gray-200 rounded-xl p-6">
+                                    <div class="flex items-center justify-between mb-4">
+                                        <img src="https://ui-avatars.com/api/?name=Nguyen+Van+A&background=667eea&color=fff" class="w-16 h-16 rounded-full">
+                                        <span class="status-badge bg-purple-100 text-purple-700">Admin</span>
+                                    </div>
+                                    <h4 class="font-bold text-gray-800">BS. Nguyễn Văn A</h4>
+                                    <p class="text-sm text-gray-500 mb-3">Bác sĩ thú y trưởng</p>
+                                    <div class="space-y-2 text-sm text-gray-600">
+                                        <p><i class="fas fa-envelope w-5"></i> dr.nguyen@cunmiu.com</p>
+                                        <p><i class="fas fa-phone w-5"></i> 0901234567</p>
+                                    </div>
+                                    <div class="mt-4 pt-4 border-t border-gray-100 flex space-x-2">
+                                        <button class="flex-1 text-purple-600 hover:bg-purple-50 py-2 rounded-lg text-sm">Phân quyền</button>
+                                        <button class="flex-1 text-gray-600 hover:bg-gray-50 py-2 rounded-lg text-sm">Chỉnh sửa</button>
+                                    </div>
+                                </div>
+                                
+                                <div class="border border-gray-200 rounded-xl p-6">
+                                    <div class="flex items-center justify-between mb-4">
+                                        <img src="https://ui-avatars.com/api/?name=Tran+Thi+B&background=10b981&color=fff" class="w-16 h-16 rounded-full">
+                                        <span class="status-badge bg-blue-100 text-blue-700">Bác sĩ</span>
+                                    </div>
+                                    <h4 class="font-bold text-gray-800">BS. Trần Thị B</h4>
+                                    <p class="text-sm text-gray-500 mb-3">Bác sĩ thú y</p>
+                                    <div class="space-y-2 text-sm text-gray-600">
+                                        <p><i class="fas fa-envelope w-5"></i> dr.tran@cunmiu.com</p>
+                                        <p><i class="fas fa-phone w-5"></i> 0912345678</p>
+                                    </div>
+                                    <div class="mt-4 pt-4 border-t border-gray-100 flex space-x-2">
+                                        <button class="flex-1 text-purple-600 hover:bg-purple-50 py-2 rounded-lg text-sm">Phân quyền</button>
+                                        <button class="flex-1 text-gray-600 hover:bg-gray-50 py-2 rounded-lg text-sm">Chỉnh sửa</button>
+                                    </div>
+                                </div>
+                                
+                                <div class="border border-gray-200 rounded-xl p-6">
+                                    <div class="flex items-center justify-between mb-4">
+                                        <img src="https://ui-avatars.com/api/?name=Le+Thi+C&background=f59e0b&color=fff" class="w-16 h-16 rounded-full">
+                                        <span class="status-badge bg-green-100 text-green-700">Lễ tân</span>
+                                    </div>
+                                    <h4 class="font-bold text-gray-800">Lê Thị C</h4>
+                                    <p class="text-sm text-gray-500 mb-3">Lễ tân & Thu ngân</p>
+                                    <div class="space-y-2 text-sm text-gray-600">
+                                        <p><i class="fas fa-envelope w-5"></i> le.c@cunmiu.com</p>
+                                        <p><i class="fas fa-phone w-5"></i> 0923456789</p>
+                                    </div>
+                                    <div class="mt-4 pt-4 border-t border-gray-100 flex space-x-2">
+                                        <button class="flex-1 text-purple-600 hover:bg-purple-50 py-2 rounded-lg text-sm">Phân quyền</button>
+                                        <button class="flex-1 text-gray-600 hover:bg-gray-50 py-2 rounded-lg text-sm">Chỉnh sửa</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Branches Section -->
+                <div id="branches" class="section hidden animate-fade-in">
+                    <div class="bg-white rounded-xl shadow-sm">
+                        <div class="p-6 border-b border-gray-200 flex items-center justify-between">
+                            <h3 class="text-lg font-bold text-gray-800">Quản lý chi nhánh</h3>
+                            <button class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700">
+                                <i class="fas fa-plus mr-2"></i>Thêm chi nhánh
+                            </button>
+                        </div>
+                        
+                        <div class="p-6">
+                            <div class="space-y-6">
+                                <div class="border-2 border-purple-200 bg-purple-50 rounded-xl p-6 relative">
+                                    <div class="absolute top-4 right-4">
+                                        <span class="status-badge bg-green-100 text-green-700">Đang hoạt động</span>
+                                    </div>
+                                    <div class="flex items-start space-x-4">
+                                        <div class="w-16 h-16 bg-purple-500 rounded-xl flex items-center justify-center flex-shrink-0">
+                                            <i class="fas fa-hospital text-3xl text-white"></i>
+                                        </div>
+                                        <div class="flex-1">
+                                            <h4 class="text-xl font-bold text-gray-800 mb-2">Cún Miu - Quận 1</h4>
+                                            <p class="text-gray-600 mb-2"><i class="fas fa-map-marker-alt mr-2"></i>123 Nguyễn Huệ, Quận 1, TP.HCM</p>
+                                            <p class="text-gray-600 mb-4"><i class="fas fa-phone mr-2"></i>028 1234 5678</p>
+                                            
+                                            <div class="grid grid-cols-3 gap-4 mt-4">
+                                                <div class="bg-white rounded-lg p-3 text-center">
+                                                    <p class="text-2xl font-bold text-purple-600">24</p>
+                                                    <p class="text-xs text-gray-500">Lịch hẹn hôm nay</p>
+                                                </div>
+                                                <div class="bg-white rounded-lg p-3 text-center">
+                                                    <p class="text-2xl font-bold text-blue-600">5</p>
+                                                    <p class="text-xs text-gray-500">Nhân viên</p>
+                                                </div>
+                                                <div class="bg-white rounded-lg p-3 text-center">
+                                                    <p class="text-2xl font-bold text-green-600">128</p>
+                                                    <p class="text-xs text-gray-500">Bệnh nhân mới tháng này</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="border border-gray-200 rounded-xl p-6 relative opacity-75">
+                                    <div class="absolute top-4 right-4">
+                                        <span class="status-badge bg-gray-100 text-gray-700">Đang bảo trì</span>
+                                    </div>
+                                    <div class="flex items-start space-x-4">
+                                        <div class="w-16 h-16 bg-gray-400 rounded-xl flex items-center justify-center flex-shrink-0">
+                                            <i class="fas fa-hospital text-3xl text-white"></i>
+                                        </div>
+                                        <div class="flex-1">
+                                            <h4 class="text-xl font-bold text-gray-800 mb-2">Cún Miu - Quận 7</h4>
+                                            <p class="text-gray-600 mb-2"><i class="fas fa-map-marker-alt mr-2"></i>456 Nguyễn Thị Thập, Quận 7, TP.HCM</p>
+                                            <p class="text-gray-600 mb-4"><i class="fas fa-phone mr-2"></i>028 8765 4321</p>
+                                            
+                                            <div class="grid grid-cols-3 gap-4 mt-4">
+                                                <div class="bg-gray-50 rounded-lg p-3 text-center">
+                                                    <p class="text-2xl font-bold text-gray-600">0</p>
+                                                    <p class="text-xs text-gray-500">Lịch hẹn hôm nay</p>
+                                                </div>
+                                                <div class="bg-gray-50 rounded-lg p-3 text-center">
+                                                    <p class="text-2xl font-bold text-gray-600">3</p>
+                                                    <p class="text-xs text-gray-500">Nhân viên</p>
+                                                </div>
+                                                <div class="bg-gray-50 rounded-lg p-3 text-center">
+                                                    <p class="text-2xl font-bold text-gray-600">45</p>
+                                                    <p class="text-xs text-gray-500">Bệnh nhân mới tháng này</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notifications Section -->
+                <div id="notifications" class="section hidden animate-fade-in">
+                    <div class="bg-white rounded-xl shadow-sm">
+                        <div class="p-6 border-b border-gray-200 flex items-center justify-between">
+                            <h3 class="text-lg font-bold text-gray-800">Bảng thông báo</h3>
+                            <div class="flex space-x-2">
+                                <button class="px-4 py-2 text-sm text-purple-600 hover:bg-purple-50 rounded-lg">Đánh dấu tất cả đã đọc</button>
+                                <button class="px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 rounded-lg">Cài đặt</button>
+                            </div>
+                        </div>
+                        
+                        <div class="divide-y divide-gray-200">
+                            <div class="p-6 hover:bg-gray-50 cursor-pointer bg-purple-50 border-l-4 border-purple-500">
+                                <div class="flex items-start space-x-4">
+                                    <div class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-exclamation text-red-500"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <div class="flex items-center justify-between mb-1">
+                                            <h4 class="font-semibold text-gray-800">Vaccine sắp hết hạn</h4>
+                                            <span class="text-xs text-gray-500">2 giờ trước</span>
+                                        </div>
+                                        <p class="text-sm text-gray-600">5 thú cưng cần tiêm nhắc lại trong tuần này. Vui lòng liên hệ chủ nhân để đặt lịch.</p>
+                                        <div class="mt-2 flex space-x-2">
+                                            <button class="text-xs bg-purple-600 text-white px-3 py-1 rounded hover:bg-purple-700">Xem danh sách</button>
+                                            <button class="text-xs bg-gray-200 text-gray-700 px-3 py-1 rounded hover:bg-gray-300">Bỏ qua</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="p-6 hover:bg-gray-50 cursor-pointer bg-blue-50 border-l-4 border-blue-500">
+                                <div class="flex items-start space-x-4">
+                                    <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-box text-blue-500"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <div class="flex items-center justify-between mb-1">
+                                            <h4 class="font-semibold text-gray-800">Tồn kho thấp</h4>
+                                            <span class="text-xs text-gray-500">4 giờ trước</span>
+                                        </div>
+                                        <p class="text-sm text-gray-600">Thuốc kháng sinh A sắp hết (còn 5 lọ). Cần đặt hàng bổ sung.</p>
+                                        <div class="mt-2 flex space-x-2">
+                                            <button class="text-xs bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700">Đặt hàng ngay</button>
+                                            <button class="text-xs bg-gray-200 text-gray-700 px-3 py-1 rounded hover:bg-gray-300">Đã nhập</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="p-6 hover:bg-gray-50 cursor-pointer">
+                                <div class="flex items-start space-x-4">
+                                    <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-check text-green-500"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <div class="flex items-center justify-between mb-1">
+                                            <h4 class="font-semibold text-gray-800">Xuất viện thành công</h4>
+                                            <span class="text-xs text-gray-500">Hôm qua</span>
+                                        </div>
+                                        <p class="text-sm text-gray-600">Bé Mận đã hồi phục hoàn toàn và xuất viện. Chủ nhân đã thanh toán đầy đủ.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div id="newAppointmentModal" class="modal">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4 animate-fade-in">
+            <div class="p-6 border-b border-gray-200 flex items-center justify-between">
+                <h3 class="text-lg font-bold text-gray-800">Đặt lịch hẹn mới</h3>
+                <button onclick="closeModal('newAppointmentModal')" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Chọn thú cưng</label>
+                    <select class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-purple-500 outline-none">
+                        <option>Milo (Golden Retriever) - Chị Lan</option>
+                        <option>Kitty (Mèo Anh) - Anh Minh</option>
+                        <option>+ Thêm thú cưng mới</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Ngày</label>
+                        <input type="date" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-purple-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Giờ</label>
+                        <input type="time" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-purple-500 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1

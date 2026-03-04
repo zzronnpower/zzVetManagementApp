@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel">
+  <h2 class="section-title">Khách hàng</h2>
+  <p class="section-sub">Tìm theo tên, SĐT, email, địa chỉ và thao tác đầy đủ thêm/sửa/xóa.</p>
+</section>
+
+<section class="panel panel-soft">
+  <h3>Bộ lọc tìm kiếm</h3>
+  <form method="get" action="/customers" class="grid grid-4">
+    <div><label>Tên khách</label><input name="q_name" value="{{ filters.q_name }}"></div>
+    <div><label>Số điện thoại</label><input name="q_phone" value="{{ filters.q_phone }}"></div>
+    <div><label>Email</label><input name="q_email" value="{{ filters.q_email }}"></div>
+    <div><label>Địa chỉ</label><input name="q_address" value="{{ filters.q_address }}"></div>
+    <div><label>Chi nhánh</label><select name="q_branch_id"><option value="">Tất cả</option>{% for b in branches %}<option value="{{ b.id }}" {% if filters.q_branch_id == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+    <button class="btn" type="submit">Tìm kiếm</button>
+  </form>
+</section>
+
+<div class="grid grid-2">
+  <section class="panel">
+    <h3>{% if edit_customer %}Sửa khách hàng #{{ edit_customer.id }}{% else %}Thêm khách hàng{% endif %}</h3>
+    <form method="post" action="{% if edit_customer %}/customers/{{ edit_customer.id }}/update{% else %}/customers{% endif %}" class="grid">
+      <div><label>Chi nhánh</label><select name="branch_id">{% for b in branches %}<option value="{{ b.id }}" {% if edit_customer and edit_customer.branch_id == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+      <div><label>Họ và tên</label><input name="full_name" value="{{ edit_customer.full_name if edit_customer else '' }}" required></div>
+      <div><label>Số điện thoại</label><input name="phone" value="{{ edit_customer.phone if edit_customer else '' }}" required></div>
+      <div><label>Email</label><input name="email" value="{{ edit_customer.email if edit_customer else '' }}"></div>
+      <div><label>Địa chỉ</label><input name="address" value="{{ edit_customer.address if edit_customer else '' }}"></div>
+      <div><label>Ghi chú</label><textarea name="notes">{{ edit_customer.notes if edit_customer else '' }}</textarea></div>
+      <button class="btn" type="submit">{% if edit_customer %}Lưu chỉnh sửa{% else %}Lưu khách hàng{% endif %}</button>
+      {% if edit_customer %}<a class="btn-secondary pager-btn" href="/customers">Hủy</a>{% endif %}
+    </form>
+  </section>
+
+  <section id="customers-list" class="panel panel-soft">
+    <h3>Danh sách khách hàng</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Tên</th><th>SĐT</th><th>Email</th><th>Địa chỉ</th><th>Thao tác</th></tr></thead>
+        <tbody>
+          {% for c in customers %}
+          <tr>
+            <td>{{ c.id }}</td>
+            <td>{{ c.full_name }}</td>
+            <td>{{ c.phone }}</td>
+            <td>{{ c.email }}</td>
+            <td>{{ c.address }}</td>
+            <td>
+              <a class="btn-secondary pager-btn" href="/customers?edit_id={{ c.id }}&page={{ pagination.page }}&q_name={{ filters.q_name }}&q_phone={{ filters.q_phone }}&q_email={{ filters.q_email }}&q_address={{ filters.q_address }}#customers-list">Sửa</a>
+              <form method="post" action="/customers/{{ c.id }}/delete" style="display:inline; width:auto;"><button class="btn-secondary pager-btn" type="submit">Xóa</button></form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <div class="muted">Hiển thị {{ pagination.per_page }} dòng mỗi trang (tổng {{ pagination.total }} dòng).</div>
+      <div class="pager-actions">
+        {% if pagination.page > 1 %}<a class="btn-secondary pager-btn" href="/customers?page={{ pagination.page - 1 }}&q_name={{ filters.q_name }}&q_phone={{ filters.q_phone }}&q_email={{ filters.q_email }}&q_address={{ filters.q_address }}&q_branch_id={{ filters.q_branch_id or '' }}#customers-list">Back</a>{% endif %}
+        <span class="muted">Trang {{ pagination.page }} / {{ pagination.total_pages }}</span>
+        {% if pagination.page < pagination.total_pages %}<a class="btn-secondary pager-btn" href="/customers?page={{ pagination.page + 1 }}&q_name={{ filters.q_name }}&q_phone={{ filters.q_phone }}&q_email={{ filters.q_email }}&q_address={{ filters.q_address }}&q_branch_id={{ filters.q_branch_id or '' }}#customers-list">Next</a>{% endif %}
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+services:
+  web:
+    build: .
+    container_name: zzVetManagementApp-web
+    ports:
+      - "8002:8080"
+    environment:
+      - APP_NAME=${APP_NAME:-THÚ Y - SPA - GROOMING CÚN MIU}
+      - APP_ENV=${APP_ENV:-development}
+      - SECRET_KEY=${SECRET_KEY:-change-me-vet-app-secret}
+      - TZ=${TZ:-Asia/Ho_Chi_Minh}
+      - DATABASE_URL=${DATABASE_URL:-postgresql+psycopg2://vetapp:vetapp@db:5432/vet_management}
+      - DEFAULT_BRANCH_NAME=${DEFAULT_BRANCH_NAME:-CN 326 Tùng Thiện Vương}
+      - MAX_UPLOAD_MB=${MAX_UPLOAD_MB:-10}
+    volumes:
+      - ./:/app
+      - vet_uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    container_name: zzVetManagementApp-db
+    environment:
+      - POSTGRES_USER=vetapp
+      - POSTGRES_PASSWORD=vetapp
+      - POSTGRES_DB=vet_management
+      - TZ=Asia/Ho_Chi_Minh
+    ports:
+      - "5433:5432"
+    volumes:
+      - vet_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vetapp -d vet_management"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  vet_db_data:
+  vet_uploads:

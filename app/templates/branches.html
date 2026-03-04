@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel">
+  <h2 class="section-title">Quản lý chi nhánh</h2>
+  <p class="section-sub">Tìm kiếm theo trường, phân trang 20 dòng và thao tác thêm/sửa/xóa.</p>
+</section>
+
+<section class="panel panel-soft">
+  <h3>Bộ lọc tìm kiếm</h3>
+  <form method="get" action="/branches" class="grid grid-4">
+    <div><label>Tên chi nhánh</label><input name="q_name" value="{{ filters.q_name }}"></div>
+    <div><label>Mã chi nhánh</label><input name="q_code" value="{{ filters.q_code }}"></div>
+    <div><label>Số điện thoại</label><input name="q_phone" value="{{ filters.q_phone }}"></div>
+    <div><label>Địa chỉ</label><input name="q_address" value="{{ filters.q_address }}"></div>
+    <button class="btn" type="submit">Tìm kiếm</button>
+  </form>
+</section>
+
+<div class="grid grid-2">
+  <section class="panel">
+    <h3>{% if edit_branch %}Sửa chi nhánh #{{ edit_branch.id }}{% else %}Thêm chi nhánh mới{% endif %}</h3>
+    <form method="post" action="{% if edit_branch %}/branches/{{ edit_branch.id }}/update{% else %}/branches{% endif %}" class="grid">
+      <div><label>Tên chi nhánh</label><input name="name" value="{{ edit_branch.name if edit_branch else '' }}" required></div>
+      <div><label>Mã chi nhánh</label><input name="code" value="{{ edit_branch.code if edit_branch else '' }}" required></div>
+      <div><label>Địa chỉ</label><input name="address" value="{{ edit_branch.address if edit_branch else '' }}"></div>
+      <div><label>Số điện thoại</label><input name="phone" value="{{ edit_branch.phone if edit_branch else '' }}"></div>
+      {% if edit_branch %}
+      <div><label>Trạng thái</label><select name="is_active"><option value="1" {% if edit_branch.is_active %}selected{% endif %}>Hoạt động</option><option value="0" {% if not edit_branch.is_active %}selected{% endif %}>Tạm dừng</option></select></div>
+      <button class="btn" type="submit">Lưu chỉnh sửa</button>
+      <a class="btn-secondary pager-btn" href="/branches">Hủy</a>
+      {% else %}
+      <button class="btn" type="submit">Tạo chi nhánh</button>
+      {% endif %}
+    </form>
+  </section>
+
+  <section id="branches-list" class="panel panel-soft">
+    <h3>Danh sách chi nhánh</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Mã</th><th>Tên</th><th>SĐT</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+        <tbody>
+          {% for b in branches %}
+          <tr>
+            <td>{{ b.id }}</td>
+            <td>{{ b.code }}</td>
+            <td>{{ b.name }}</td>
+            <td>{{ b.phone }}</td>
+            <td>{% if b.is_active %}<span class="tag tag-ok">Hoạt động</span>{% else %}<span class="tag tag-warn">Tạm dừng</span>{% endif %}</td>
+            <td>
+              <a class="btn-secondary pager-btn" href="/branches?edit_id={{ b.id }}&page={{ pagination.page }}&q_name={{ filters.q_name }}&q_code={{ filters.q_code }}&q_phone={{ filters.q_phone }}&q_address={{ filters.q_address }}#branches-list">Sửa</a>
+              <form method="post" action="/branches/{{ b.id }}/delete" style="display:inline; width:auto;">
+                <button class="btn-secondary pager-btn" type="submit">Xóa</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <div class="muted">Hiển thị {{ pagination.per_page }} dòng mỗi trang (tổng {{ pagination.total }} dòng).</div>
+      <div class="pager-actions">
+        {% if pagination.page > 1 %}<a class="btn-secondary pager-btn" href="/branches?page={{ pagination.page - 1 }}&q_name={{ filters.q_name }}&q_code={{ filters.q_code }}&q_phone={{ filters.q_phone }}&q_address={{ filters.q_address }}#branches-list">Back</a>{% endif %}
+        <span class="muted">Trang {{ pagination.page }} / {{ pagination.total_pages }}</span>
+        {% if pagination.page < pagination.total_pages %}<a class="btn-secondary pager-btn" href="/branches?page={{ pagination.page + 1 }}&q_name={{ filters.q_name }}&q_code={{ filters.q_code }}&q_phone={{ filters.q_phone }}&q_address={{ filters.q_address }}#branches-list">Next</a>{% endif %}
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel">
+  <h2 class="section-title">Hóa đơn và thanh toán</h2>
+  <p class="section-sub">Tìm kiếm theo từng trường và phân trang 20 dòng cho danh sách hóa đơn.</p>
+</section>
+
+<section id="billing-list" class="panel panel-soft">
+  <h3>Bộ lọc tìm kiếm</h3>
+  <form method="get" action="/billing" class="grid grid-4">
+    <div><label>Mã hóa đơn</label><input name="q_invoice_id" value="{{ filters.q_invoice_id }}"></div>
+    <div><label>Tên khách</label><input name="q_customer_name" value="{{ filters.q_customer_name }}"></div>
+    <div><label>Tên thú cưng</label><input name="q_pet_name" value="{{ filters.q_pet_name }}"></div>
+    <div><label>Trạng thái</label><select name="q_status"><option value="">Tất cả</option><option value="OPEN" {% if filters.q_status == 'OPEN' %}selected{% endif %}>Chưa thanh toán</option><option value="PARTIAL" {% if filters.q_status == 'PARTIAL' %}selected{% endif %}>Thanh toán một phần</option><option value="PAID" {% if filters.q_status == 'PAID' %}selected{% endif %}>Đã thanh toán</option><option value="CANCELLED" {% if filters.q_status == 'CANCELLED' %}selected{% endif %}>Đã hủy</option></select></div>
+    <button class="btn" type="submit">Tìm kiếm</button>
+  </form>
+</section>
+
+<div class="grid grid-3">
+  <section class="panel">
+    <h3>Lập hóa đơn từ hồ sơ khám</h3>
+    <form method="post" action="/billing/invoices/from-encounter" class="grid">
+      <div><label>Hồ sơ khám</label><select name="encounter_id">{% for e in encounters %}<option value="{{ e.id }}">#{{ e.id }} - {{ e.pet.name if e.pet else '-' }}</option>{% endfor %}</select></div>
+      <div><label>Giảm giá</label><input type="number" step="0.01" min="0" name="discount_amount" value="0"></div>
+      <div><label>Ghi chú</label><input name="note"></div>
+      <button class="btn" type="submit">Tạo hóa đơn khám</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h3>Lập hóa đơn từ grooming</h3>
+    <form method="post" action="/billing/invoices/from-grooming" class="grid">
+      <div><label>Phiếu grooming hoàn tất</label><select name="grooming_order_id">{% for g in grooming_orders %}<option value="{{ g.id }}">#{{ g.id }} - {{ g.pet.name if g.pet else '-' }}</option>{% endfor %}</select></div>
+      <div><label>Giảm giá</label><input type="number" step="0.01" min="0" name="discount_amount" value="0"></div>
+      <div><label>Ghi chú</label><input name="note"></div>
+      <button class="btn" type="submit">Tạo hóa đơn grooming</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h3>Hóa đơn thủ công</h3>
+    <form method="post" action="/billing/invoices/manual" class="grid">
+      <div><label>Chi nhánh</label><select name="branch_id">{% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></div>
+      <div><label>Khách hàng</label><select name="customer_id">{% for c in customers %}<option value="{{ c.id }}">{{ c.full_name }}</option>{% endfor %}</select></div>
+      <div><label>Thú cưng</label><select name="pet_id"><option value="">Không gắn thú cưng</option>{% for p in pets %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
+      <div><label>Mô tả</label><input name="description" required></div>
+      <div><label>Số lượng</label><input type="number" step="0.01" min="0.1" name="quantity" value="1"></div>
+      <div><label>Đơn giá</label><input type="number" step="0.01" min="0" name="unit_price" required></div>
+      <div><label>Giảm giá</label><input type="number" step="0.01" min="0" name="discount_amount" value="0"></div>
+      <div><label>Ghi chú</label><input name="note"></div>
+      <button class="btn" type="submit">Tạo hóa đơn thủ công</button>
+    </form>
+  </section>
+</div>
+
+<section class="panel panel-soft">
+  <h3>Danh sách hóa đơn</h3>
+  <div class="stack">
+    {% for iv in invoices %}
+    <div class="card-muted">
+      <div class="head-row">
+        <strong>Hóa đơn #{{ iv.id }} - {{ iv.customer.full_name if iv.customer else '-' }}</strong>
+        <span class="tag {% if iv.status == 'PAID' %}tag-ok{% elif iv.status == 'PARTIAL' %}tag-warn{% elif iv.status == 'CANCELLED' %}tag-warn{% else %}tag-danger{% endif %}">{{ invoice_status_labels.get(iv.status, iv.status) }}</span>
+      </div>
+      <div class="muted" style="font-size:13px; margin-top:4px;">Tạm tính: {{ iv.subtotal }} | Giảm giá: {{ iv.discount_amount }} | Tổng: {{ iv.total_amount }} | Đã thu: {{ iv.paid_amount }}</div>
+      <div class="stack" style="margin-top:8px;">{% for item in iv.items %}<div style="font-size:13px;">{{ item.description }} — SL {{ item.quantity }} — {{ item.line_total }}</div>{% endfor %}</div>
+      {% if iv.status != 'CANCELLED' %}
+      <form method="post" action="/billing/invoices/{{ iv.id }}/payments" class="inline-form" style="margin-top:8px;">
+        <input class="fit" type="number" step="0.01" min="0.01" name="amount" placeholder="Số tiền thu" required>
+        <input class="fit" name="note" placeholder="Ghi chú thu tiền">
+        <button class="btn-secondary fit" type="submit">Thu tiền mặt</button>
+      </form>
+      {% endif %}
+      {% if iv.status == 'OPEN' and iv.paid_amount == 0 %}
+      <form method="post" action="/billing/invoices/{{ iv.id }}/cancel" style="width:auto; margin-top:6px;"><button class="btn-secondary pager-btn" type="submit">Hủy hóa đơn</button></form>
+      {% endif %}
+      <div class="stack" style="margin-top:8px;">{% for pay in iv.payments %}<div style="font-size:13px;">{{ pay.paid_at }} — Thu {{ pay.amount }} ({{ pay.payment_method }}) — {{ pay.note }}</div>{% endfor %}</div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="pager">
+    <div class="muted">Hiển thị {{ pagination.per_page }} dòng mỗi trang (tổng {{ pagination.invoice_total }} dòng).</div>
+    <div class="pager-actions">
+      {% if pagination.invoice_page > 1 %}<a class="btn-secondary pager-btn" href="/billing?invoice_page={{ pagination.invoice_page - 1 }}&q_invoice_id={{ filters.q_invoice_id }}&q_customer_name={{ filters.q_customer_name }}&q_pet_name={{ filters.q_pet_name }}&q_status={{ filters.q_status }}#billing-list">Back</a>{% endif %}
+      <span class="muted">Trang {{ pagination.invoice_page }} / {{ pagination.invoice_total_pages }}</span>
+      {% if pagination.invoice_page < pagination.invoice_total_pages %}<a class="btn-secondary pager-btn" href="/billing?invoice_page={{ pagination.invoice_page + 1 }}&q_invoice_id={{ filters.q_invoice_id }}&q_customer_name={{ filters.q_customer_name }}&q_pet_name={{ filters.q_pet_name }}&q_status={{ filters.q_status }}#billing-list">Next</a>{% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
